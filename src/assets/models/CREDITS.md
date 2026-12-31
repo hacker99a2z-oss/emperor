@@ -1,0 +1,24 @@
+# 3D model credits
+
+- **An animated boy in red hoodie** — vamshi280598, supplied by the owner. Source: https://sketchfab.com/3d-models/an-animated-boy-in-red-hoodie-d6501e68a60f4e43a115fd7e8d54fea4 . CC Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ . Changes: compressed textures/geometry, added runtime skinning and procedural idle/walk poses; original appearance retained.
+
+- **New cute boy base (Casual2_Male)** — Quaternius, Ultimate Animated Character Pack, CC0 1.0 Universal. Source: https://github.com/Yametech12/ghostname-3d-assets/blob/main/models/Casual2_Male.glb . License verified in the repository README on 2026-12-06. The app adds a custom rounded face, dark-brown hair, paired eyes, aviator goggles, a teal jacket with shearling collar, khaki trousers and brown boots to the animated rig.
+
+- **Cute boy hero (Casual_Male)** — Quaternius, Ultimate Animated Character Pack, CC0 1.0 Universal / Public Domain. Source: https://github.com/Yametech12/ghostname-3d-assets/blob/main/models/Casual_Male.glb . License verified in the source repository README on 2026-12-06: https://github.com/Yametech12/ghostname-3d-assets . Includes Idle and Walk skeletal animation clips.
+
+- **Worker_Male** — Quaternius, Ultimate Animated Character Pack. Rigged human worker with Idle, Walk, Walk_Carry, PickUp and Shoot_OneHanded animation clips.
+  - Original artist and pack: https://quaternius.com/packs/ultimatedanimatedcharacter
+  - GLB conversion source: https://github.com/Yametech12/ghostname-3d-assets/blob/main/models/Worker_Male.glb
+  - License verified from the source repository and Quaternius asset listings: **CC0 1.0 Universal / Public Domain**, https://creativecommons.org/publicdomain/zero/1.0/
+
+- **F1 blendMobile (purple Formula)** — nankik, owner-supplied Blender file. Source: https://blendswap.com/blend/35597 . CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/ . Changes: studio backdrop removed, evaluated geometry normalized to 3.2 units nose-to-tail, bevel geometry reduced and meshopt compressed. Referenced BlenderMOBILE_textures were absent from the upload; temporary purple, dark and gold materials replace missing images until supplied.
+
+
+- **Orc warlord** — owner-supplied static model; source and license not recorded. Changes: axe cut from the back, given a handle and placed in the right hand, 16-bone skeleton and skin weights added (scripts/orc/build_orc.py), textures compressed; walk, idle and chop are procedural.
+
+- **Dark orc barbarian** — owner-supplied static model; source and license not recorded. Changes: simplified to about 74,000 triangles, 16-bone skeleton and skin weights added with the cleaver riding on the right hand (scripts/orc/build_barbarian.py), textures compressed; walk, idle and the two cuts are procedural.
+
+- **Stone golem warrior (figurine)** — owner-supplied static model generated with Tripo (tripo3d.ai); license not recorded. Changes: simplified to about 58,000 triangles, textures shrunk to 1024 px webp, meshopt compressed; then turned to face +z, given a 16-bone skeleton and skin weights with the sword riding on the right hand (scripts/golem/build_golem.py); walk, idle, the sword cut and the sword's fire are procedural.
+- **Green cloaked wraith (Grim Reaper Hooded Cloak)** — PixelLabs on Pixabay, picked by the owner. Source: https://pixabay.com/3d-models/grim-reaper-hooded-cloak-7418/ . Pixabay Content License (free to use, no attribution required; not CC0, not to be redistributed as a standalone file), read on the source page on 2026-12-29. Changes: thinned from 457,000 to 36,000 triangles, scaled to 1.9 units, given a 12-bone skeleton and skin weights (scripts/wraith/build_wraith.py), textures shrunk to 1024 px webp.
+- **Winged reaper (Idle.blend, "galiark")** — owner-supplied rigged model with one idle animation; license not recorded. Texture paths inside the file point to the game Rappelz, so the rights need checking before publishing. Changes: normals smoothed, specular map turned into roughness, scaled to 1.9 units, textures shrunk to 1024 px webp, meshopt compressed (scripts/reaper/build_reaper.py).
+- **Solmara, The Crimson Radiance** — owner-supplied static model (from the owner's Google Drive, 2026-12-29); source and license not recorded. Changes: simplified to about 60,000 triangles, texture shrunk to 1024 px webp, meshopt compressed. No skeleton or animation.

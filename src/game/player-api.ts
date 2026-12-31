@@ -1,0 +1,49 @@
+// The player's saved record on the owner's own backend (backend/, MongoDB). Without VITE_API_URL
+// (the Lovable preview) the game runs on demo values kept on this device.
+const API_URL = ((import.meta.env["VITE_API_URL"] as string | undefined) ?? "").replace(/\/+$/, "");
+export const hasBackend = API_URL !== "";
+
+export type SavedPlayer = {
+  name: string; photoUrl: string | null;
+  nenoMilli: number; usdtMicro: number; coins: number;
+  mining: { plan: number; popped: number; remainingMs: number } | null;
+  boost: { remainingMs: number; running: boolean } | null;
+};
+
+export class ApiError extends Error {
+  constructor(readonly code: string, readonly status: number) { super(code); }
+}
+
+type TelegramWindow = Window & { Telegram?: { WebApp?: { initData?: string } } };
+const WAIT_MS = 10_000;
+
+/** Telegram's signed launch data, once its script is in; "" in a plain browser. */
+async function launchData(): Promise<string> {
+  for (const end = Date.now() + WAIT_MS; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) {
+    const app = (window as TelegramWindow).Telegram?.WebApp;
+    if (app) return app.initData ?? "";
+  }
+  return "";
+}
+
+async function send(path: string, body: object): Promise<SavedPlayer> {
+  const initData = await launchData();
+  if (!initData) throw new ApiError("not_in_telegram", 401);
+  const response = await fetch(API_URL + path, {
+    method: "POST",
+    headers: { authorization: `tma ${initData}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = await response.json() as SavedPlayer & { error?: string };
+  if (!response.ok) throw new ApiError(data.error ?? "server_error", response.status);
+  return data;
+}
+
+// One at a time, in the order they were made: a purchase is saved before the progress it starts.
+let last: Promise<unknown> = Promise.resolve();
+export function callApi(path: string, body: object = {}): Promise<SavedPlayer> {
+  const next = last.then(() => send(path, body));
+  last = next.catch(() => {});
+  return next;
+}
