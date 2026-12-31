@@ -1,4 +1,4 @@
-import { MongoClient } from "mongodb";
+import { openDatabase } from "../database/index.js";
 import { createApp } from "./server.js";
 
 const { BOT_TOKEN, MONGODB_URI, MONGODB_DB = "neno_mining", FRONTEND_ORIGIN, ADSGRAM_REWARD_SECRET, PORT = "3000" } = process.env;
@@ -8,14 +8,13 @@ if (missing.length) {
   process.exit(1);
 }
 
-const client = new MongoClient(MONGODB_URI);
-await client.connect();
+const database = await openDatabase(MONGODB_URI, MONGODB_DB);
 const app = createApp({
-  collection: client.db(MONGODB_DB).collection("players"),
+  collection: database.players,
   botToken: BOT_TOKEN,
   origins: FRONTEND_ORIGIN.split(",").map((origin) => origin.trim().replace(/\/$/, "")),
   adsgramSecret: ADSGRAM_REWARD_SECRET,
 });
 app.listen(Number(PORT), "0.0.0.0", () => console.log(`Backend listening on ${PORT}`));
 
-process.on("SIGTERM", () => app.close(() => void client.close().then(() => process.exit(0))));
+process.on("SIGTERM", () => app.close(() => void database.close().then(() => process.exit(0))));

@@ -1,3 +1,4 @@
+import { newPlayer } from "../database/players.js";
 import * as rules from "./rules.js";
 
 /** A refusal the app can act on; anything else thrown is a server fault. */
@@ -46,10 +47,7 @@ export function createPlayers(players, { adsConfirmed = false, now = Date.now } 
         { _id: user.id },
         {
           $set: { name: user.name, photoUrl: user.photoUrl, seenAt: new Date(now()) },
-          $setOnInsert: {
-            nenoMilli: 0, minedMilli: 0, usdtMicro: 0, coins: rules.START_COINS,
-            mining: null, boost: null, fight: null, adsWatched: 0, createdAt: new Date(now()),
-          },
+          $setOnInsert: newPlayer(now()),
         },
         { upsert: true, returnDocument: "after" },
       ),

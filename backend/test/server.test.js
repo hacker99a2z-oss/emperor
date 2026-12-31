@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
-import { MongoClient } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { openDatabase } from "../database/index.js";
 import { createApp } from "../src/server.js";
 
 const TOKEN = "1:test", ORIGIN = "https://game.pages.dev";
-let mongo, client, players, now, open, confirmed;
+let mongo, database, players, now, open, confirmed;
 
 export function sign(user, time, token = TOKEN) {
   const p = new URLSearchParams({ auth_date: String(Math.floor(time / 1000)), user: JSON.stringify(user) });
@@ -26,12 +26,14 @@ const post = async (path, body = {}, { at = open, auth = sign({ id: 7, first_nam
 
 before(async () => {
   mongo = process.env.TEST_MONGODB_URI ? null : await MongoMemoryServer.create();
-  client = await new MongoClient(process.env.TEST_MONGODB_URI ?? mongo.getUri()).connect();
-  players = client.db("neno_test").collection("players");
+  const uri = process.env.TEST_MONGODB_URI ?? mongo.getUri();
+  await (await openDatabase(uri, "neno_test")).close(); // a second start finds the collection already there
+  database = await openDatabase(uri, "neno_test");
+  players = database.players;
   open = await listen();
   confirmed = await listen({ adsgramSecret: "word" });
 });
-after(async () => { open.app.close(); confirmed.app.close(); await client.close(); await mongo?.stop(); });
+after(async () => { open.app.close(); confirmed.app.close(); await database.close(); await mongo?.stop(); });
 beforeEach(async () => { now = Date.now(); await players.deleteMany({}); await post("/me"); });
 const give = (fields) => players.updateOne({ _id: "7" }, { $set: fields });
 
@@ -87,4 +89,8 @@ test("boost costs 500 coins and its time only goes down", async () => {
   assert.equal((await post("/boost", { remainingMs: 1000, running: true })).boost.running, true);
   assert.equal((await post("/boost", { remainingMs: 2000 })).error, "no_boost");
   assert.equal((await post("/boost", { remainingMs: 0 })).boost, null);
+});
+test("the database itself refuses a balance below zero", async () => {
+  await assert.rejects(give({ nenoMilli: -1 }), /failed validation/);
+  await assert.rejects(give({ coins: -1 }), /failed validation/);
 });

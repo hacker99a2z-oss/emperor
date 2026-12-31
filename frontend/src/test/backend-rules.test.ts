@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 // @ts-expect-error the backend is plain JavaScript with no types
-import * as backend from "../../backend/src/rules.js";
+import * as backend from "../../../backend/src/rules.js";
 import { NENO_TO_USDT } from "@/game/exchange";
 import { AD_MULTIPLIER, fightRewardMilli } from "@/game/fight-reward";
 import { MINE_STEP_MILLI } from "@/game/neno-balance";
