@@ -2,8 +2,8 @@
 const SDK_URL = "https://sad.adsgram.ai/js/sad.min.js";
 const LOAD_TIMEOUT_MS = 12_000;
 
-/** PLACEHOLDER: replace with the Reward block's own ID (digits only) from partner.adsgram.ai. */
-export const ADSGRAM_REWARD_BLOCK_ID = "10482937";
+/** The Reward block ID from partner.adsgram.ai. */
+export const ADSGRAM_REWARD_BLOCK_ID = "69347";
 
 let loading: Promise<void> | null = null;
 
