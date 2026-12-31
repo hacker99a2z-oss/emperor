@@ -39,6 +39,16 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
 
+      - name: Check Cloudflare deployment credential
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing repository secret CF_API_TOKEN. Add a fresh Cloudflare Pages API token in GitHub repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - name: Ensure Cloudflare Pages project exists
         working-directory: .
         run: |
@@ -51,8 +61,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: "9ef1c9900940c31dcdfeb1bccc8482c4"
 
       - name: Deploy frontend to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CF_API_TOKEN }}
-          accountId: "9ef1c9900940c31dcdfeb1bccc8482c4"
-          command: pages deploy frontend/dist/client --project-name=emperor --branch=main
+        working-directory: .
+        run: npx --yes wrangler@4 pages deploy frontend/dist/client --project-name=emperor --branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "9ef1c9900940c31dcdfeb1bccc8482c4"
