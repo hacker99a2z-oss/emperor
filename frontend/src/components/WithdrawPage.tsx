@@ -1,6 +1,7 @@
 import bg from "@/assets/withdraw-bg.png.asset.json";
 import banner from "@/assets/withdrawal-history-ribbon.png.asset.json";
 import { useState } from "react";
+import { toast } from "sonner";
 import nenoLogo from "@/assets/neno-token-round.png.asset.json";
 import arrow from "@/assets/exchange-arrow.png.asset.json";
 import usdtLogo from "@/assets/withdraw-usdt-logo.png.asset.json";
@@ -9,6 +10,7 @@ import { nenoToUsdt } from "@/game/exchange";
 import { ApiError, callApi } from "@/game/player-api";
 import { loadPlayer } from "@/game/player-sync";
 import { canWithdraw, useUsdtBalance } from "@/game/usdt-balance";
+import { connectTrustWallet, shortAddress, useWalletAddress, WalletError } from "@/game/wallet";
 
 const greenBtn = "w-full rounded-full border-2 border-[#1f7a12] bg-linear-to-b from-[#7ee04a] via-[#3fb51f] to-[#24901a] py-1.5 text-[clamp(14px,4.6vw,22px)] font-extrabold text-white shadow-[inset_0_2px_0_rgba(255,255,255,.5),0_3px_0_#1a6a10] [text-shadow:0_2px_0_#1a6a10] transition-transform duration-75 active:translate-y-[3px] active:scale-95 active:shadow-[inset_0_2px_4px_rgba(0,0,0,.3)]";
 const blueBtn = "shrink-0 rounded-full border-2 border-[#0b4fb3] bg-linear-to-b from-[#6cc2ff] via-[#2a8cf5] to-[#1565d8] px-2 py-1 text-[clamp(10px,3vw,15px)] font-extrabold text-white shadow-[inset_0_2px_0_rgba(255,255,255,.5),0_3px_0_#0b4fb3] [text-shadow:0_1px_0_#0b4fb3] transition-transform duration-75 active:translate-y-[3px] active:scale-95 active:shadow-[inset_0_2px_4px_rgba(0,0,0,.3)]";
@@ -79,6 +81,19 @@ function UsdtWithdrawCard() {
   const [amount, setAmount] = useState("");
   const ok = canWithdraw(amount);
   const low = amount.trim() !== "" && !ok;
+  // The USDT (BEP20) address the player's Trust Wallet gave: where a withdrawal goes.
+  const address = useWalletAddress();
+  const [connecting, setConnecting] = useState(false);
+  const connect = async () => {
+    if (connecting) return;
+    setConnecting(true);
+    try { await connectTrustWallet(); }
+    catch (reason) {
+      console.warn("Wallet not connected", reason);
+      toast.error(reason instanceof WalletError && reason.code === "not_set_up" ? "Wallet connection is not set up yet." : "Trust Wallet was not connected. Try again.");
+    }
+    setConnecting(false);
+  };
   return (
     <div data-testid="withdraw-card-wide" className={`flex h-full min-w-0 flex-1 flex-col justify-center gap-2 p-2 ${card}`}>
       <div className="flex items-center gap-2">
@@ -87,10 +102,13 @@ function UsdtWithdrawCard() {
           <span aria-label="BEP20" className="absolute -top-1 -right-3 rounded-full border border-[#8a6a00] bg-[#f3ba2f] px-1 text-[8px] leading-tight font-extrabold text-[#2b2100]">BEP20</span>
         </div>
         <span data-testid="usdt-balance" className="ml-2 min-w-0 flex-1 truncate rounded-lg border-2 border-[#a8740f] bg-linear-to-b from-[#5a3a12] to-[#3a2406] px-2 py-1.5 text-center text-[clamp(12px,3.6vw,17px)] font-extrabold tabular-nums text-[#ffd84a] shadow-[inset_0_2px_3px_rgba(0,0,0,.4)]">{usdt.toFixed(3)}</span>
-        <button type="button" className={blueBtn}>Connect</button>
+        <button type="button" disabled={connecting} aria-busy={connecting} className={`${blueBtn} disabled:opacity-60`} onClick={() => void connect()}>Connect</button>
       </div>
       <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="Minimum 0.02" aria-label="USDT withdraw amount" className={`${field} mx-auto w-[9.5rem]! px-2 text-right ${low ? "text-red-600" : ""}`} />
-      <button type="button" disabled={!ok} className={`${greenBtn} disabled:opacity-50`}>Withdraw</button>
+      {/* With an address the label is longer, so it is set smaller to stay on one line. */}
+      <button type="button" disabled={!ok} data-testid="usdt-withdraw" className={`${greenBtn} whitespace-nowrap disabled:opacity-50`} style={address ? { fontSize: "clamp(10px, 3.2vw, 16px)" } : undefined}>
+        {address ? `Withdraw to ${shortAddress(address)}` : "Withdraw"}
+      </button>
     </div>
   );
 }
