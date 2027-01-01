@@ -108,7 +108,9 @@ function UsdtWithdrawCard() {
       setAmount("");
       toast.success("Withdrawal requested.");
     } catch (reason) {
-      toast.error(reason instanceof ApiError && reason.code === "not_enough" ? "Not enough USDT" : "Could not withdraw. Try again.");
+      const code = reason instanceof ApiError ? reason.code : "";
+      // "not_found": the game server still runs a version from before withdrawals.
+      toast.error(code === "not_enough" ? "Not enough USDT" : code === "not_found" ? "Withdrawals are not switched on at the server yet." : "Could not withdraw. Try again.");
       await loadPlayer().catch(() => {});
     }
     setSending(false);

@@ -1,4 +1,4 @@
-import { Contract, JsonRpcProvider, Wallet, keccak256 } from "ethers";
+import { Contract, JsonRpcProvider, Wallet, formatEther, keccak256 } from "ethers";
 
 /** USDT on BNB Smart Chain (BEP20); it counts in 18 decimals there. */
 export const USDT_BEP20 = "0x55d398326f99059fF775485246999027B3197955";
@@ -15,13 +15,23 @@ export function createPayout({ privateKey, rpcUrl = "https://bsc-dataseed.binanc
   const usdt = new Contract(token, TOKEN, wallet);
   return {
     address: wallet.address,
-    /** Throws (code "wallet_low" when the wallet lacks USDT or BNB for the fee) without anything being sent. */
+    /**
+     * Throws without anything being sent; code "wallet_low" when the wallet lacks the USDT or the BNB
+     * for the fee, and then `detail` says what the wallet holds and what this payment needs.
+     */
     async sign(to, micro) {
       const amount = BigInt(micro) * 10n ** 12n;
-      if ((await usdt.balanceOf(wallet.address)) < amount) throw Object.assign(new Error("Payout wallet has too little USDT"), { code: "wallet_low" });
+      const [usdtHeld, bnbHeld] = await Promise.all([usdt.balanceOf(wallet.address), provider.getBalance(wallet.address)]);
+      const low = (fee) => Object.assign(new Error("Payout wallet is low"), {
+        code: "wallet_low",
+        detail: `The wallet has ${formatEther(usdtHeld)} USDT and ${formatEther(bnbHeld)} BNB. This payment needs ${formatEther(amount)} USDT${fee === undefined ? " and BNB for the fee" : ` and about ${formatEther(fee)} BNB for the fee`}.`,
+      });
+      if (usdtHeld < amount) throw low();
       let filled;
       try { filled = await wallet.populateTransaction(await usdt.transfer.populateTransaction(to, amount)); }
-      catch (error) { throw error?.code === "INSUFFICIENT_FUNDS" ? Object.assign(error, { code: "wallet_low" }) : error; }
+      catch (error) { throw error?.code === "INSUFFICIENT_FUNDS" ? low() : error; }
+      const fee = BigInt(filled.gasLimit) * BigInt(filled.gasPrice ?? filled.maxFeePerGas);
+      if (bnbHeld < fee) throw low(fee);
       const rawTx = await wallet.signTransaction(filled);
       return { rawTx, hash: keccak256(rawTx), nonce: Number(filled.nonce) };
     },

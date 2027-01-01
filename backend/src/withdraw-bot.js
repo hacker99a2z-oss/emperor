@@ -6,7 +6,7 @@ const details = (w) => `User: ${safe(w.name || "No name")} (ID <code>${safe(w.pl
 
 const WHY = {
   payout_not_set_up: "The payout wallet is not set up on the server (PAYOUT_PRIVATE_KEY).",
-  payout_wallet_low: "The payout wallet has too little USDT, or too little BNB for the fee.",
+  payout_wallet_low: "Not paid: the payout wallet has too little USDT, or too little BNB for the fee. Top it up and tap Approve again.",
   payout_failed: "The payment could not be made. Try again.",
   not_sent: "The payment did not go through. Try again.",
 };
@@ -22,12 +22,12 @@ export function createWithdrawBot({ telegram, admins, channel }) {
   const decide = (w) => keys(w, ["✅ Approve", "a"], ["❌ Reject", "r"]);
 
   /** What the admin's message says for the state the withdrawal is in now. */
-  const state = (w, outcome) => {
+  const state = (w, outcome, detail) => {
     if (w.status === "rejected") return message(`${details(w)}\n\n❌ Rejected`);
     if (w.status === "paid" && w.postUrl) return message(`${details(w)}\n\n✅ Paid. Post: ${w.postUrl}`);
     if (w.status === "paid") return message(`${details(w)}\n\n✅ Paid, but the channel post failed.`, keys(w, ["📣 Post again", "c"]));
     if (w.status === "paying") return message(`${details(w)}\n\n⏳ Sent, waiting for the network.`, keys(w, ["🔄 Check again", "c"]));
-    return message(`🆕 Withdrawal request\n${details(w)}${WHY[outcome] ? `\n\n⚠️ ${WHY[outcome]}` : ""}`, decide(w));
+    return message(`🆕 Withdrawal request\n${details(w)}${WHY[outcome] ? `\n\n⚠️ ${WHY[outcome]}${detail ? `\n${safe(detail)}` : ""}` : ""}`, decide(w));
   };
 
   return {
@@ -50,17 +50,18 @@ export function createWithdrawBot({ telegram, admins, channel }) {
       if (!asked || !admins.includes(String(tap.from?.id))) return;
       const [, act, player, id] = asked;
       await telegram("answerCallbackQuery", { callback_query_id: tap.id, text: act === "r" ? "Rejecting" : "Working on it" }).catch(() => {});
-      let outcome;
+      let outcome, detail;
       try {
         outcome = await (act === "a" ? withdrawals.approve(player, id) : act === "r" ? withdrawals.reject(player, id) : withdrawals.check(player, id));
       } catch (error) {
         if (!(error instanceof Refused)) console.error(error);
         outcome = error instanceof Refused ? error.code : "payout_failed";
+        detail = error instanceof Refused ? error.detail : undefined;
       }
       const w = await withdrawals.read(player, id).catch(() => null);
       if (!w || !tap.message) return;
       // "message is not modified" when nothing changed: nothing to do about it.
-      await telegram("editMessageText", { chat_id: tap.message.chat.id, message_id: tap.message.message_id, ...state(w, outcome) }).catch(() => {});
+      await telegram("editMessageText", { chat_id: tap.message.chat.id, message_id: tap.message.message_id, ...state(w, outcome, detail) }).catch(() => {});
     },
   };
 }

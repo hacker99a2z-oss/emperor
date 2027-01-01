@@ -52,7 +52,9 @@ export function createWithdrawals(players, { now = Date.now, payout = null, noti
         try { signed = await payout.sign(w.address, w.micro); } catch (error) {
           console.error(error);
           await back();
-          throw new Refused(error?.code === "wallet_low" ? "payout_wallet_low" : "payout_failed", 502);
+          // The admin is told what the wallet holds; the request stays open for another Approve.
+          if (error?.code === "wallet_low") throw Object.assign(new Refused("payout_wallet_low", 502), { detail: error.detail });
+          throw new Refused("payout_failed", 502);
         }
         // Saved before it is sent, so a restart sends this same payment instead of a second one.
         await players.updateOne(at(player, id, "paying"), set(signed));

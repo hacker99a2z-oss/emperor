@@ -254,3 +254,18 @@ test("Reject marks it rejected, pays nothing and gives no USDT back; without a w
   assert.deepEqual([me.withdrawals[0].status, me.usdtMicro], ["rejected", 0]);
   assert.equal(tg.sent.some((c) => c.chat_id === "@emperors_payment"), false);
 }));
+test("the wallet is looked at only on Approve: when it is low the admin is told what it holds and the request stays open", async () => {
+  const payout = wallet();
+  const detail = "The wallet has 0.0 USDT and 0.0 BNB. This payment needs 0.02 USDT and BNB for the fee.";
+  payout.sign = async () => { throw Object.assign(new Error("low"), { code: "wallet_low", detail }); };
+  await withWithdrawals({ payout }, async (at, tg) => {
+    await give({ usdtMicro: 20_000 });
+    assert.equal((await post("/withdraw", { micro: 20_000, address: ADDRESS }, { at })).withdrawals[0].status, "waiting");
+    await tap(at, tg, buttonOf(tg.sent[0], "Approve"));
+    const edit = tg.sent.findLast((c) => c.method === "editMessageText");
+    assert.ok(edit.text.includes(detail), edit.text);
+    assert.ok(buttonOf(edit, "Approve"));
+    assert.equal((await post("/me", {}, { at })).withdrawals[0].status, "waiting");
+    assert.equal(tg.sent.filter((c) => c.chat_id === "@emperors_payment").length, 0);
+  });
+});

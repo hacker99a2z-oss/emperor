@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { openExternalLink } from "@/lib/open-telegram-link";
+import { checksumAddress } from "./checksum-address";
 import { launchUser } from "./telegram-launch";
 
 /** The owner's WalletConnect (Reown) project ID: a public ID, not a secret. No wallet can connect without it. */
@@ -8,7 +9,7 @@ export const WALLETCONNECT_PROJECT_ID = "8df66e6bf2e1c61a7d768ace2fd908fc";
 const BSC = "eip155:56";
 const KEPT = "emperor-wallet-v1";
 
-/** First six and last six characters with five dots between, letters exactly as the wallet gave them. */
+/** First six and last six characters with five dots between, capital and small letters as the address has them. */
 export const shortAddress = (address: string) => address.length <= 12 ? address : `${address.slice(0, 6)}.....${address.slice(-6)}`;
 const isAddress = (text: unknown): text is string => typeof text === "string" && /^0x[0-9a-fA-F]{40}$/.test(text);
 
@@ -17,7 +18,7 @@ function keptAddress(): string | null {
   if (typeof window === "undefined") return null;
   try {
     const kept = JSON.parse(window.localStorage.getItem(KEPT) ?? "null") as { user?: unknown; address?: unknown } | null;
-    return kept && kept.user === (launchUser()?.id ?? null) && isAddress(kept.address) ? kept.address : null;
+    return kept && kept.user === (launchUser()?.id ?? null) && isAddress(kept.address) ? checksumAddress(kept.address) : null;
   } catch { return null; }
 }
 
@@ -25,7 +26,9 @@ function keptAddress(): string | null {
 let address = keptAddress();
 const subs = new Set<() => void>();
 
-export function setWalletAddress(next: string | null) {
+/** Wallets often hand the address over in small letters only; it is kept with its proper capitals. */
+export function setWalletAddress(given: string | null) {
+  const next = given && isAddress(given) ? checksumAddress(given) : given;
   address = next;
   try {
     if (next) window.localStorage.setItem(KEPT, JSON.stringify({ user: launchUser()?.id ?? null, address: next }));

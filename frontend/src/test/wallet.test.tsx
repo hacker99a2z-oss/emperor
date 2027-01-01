@@ -6,11 +6,11 @@ import { setWalletAddress, shortAddress } from "@/game/wallet";
 // No real wallet network in tests: a client with no open sessions.
 vi.mock("@walletconnect/sign-client", () => ({ default: { init: async () => ({ session: { getAll: () => [] }, disconnect: async () => undefined }) } }));
 
-const ADDRESS = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
+const ADDRESS = "0xabCDeF0123456789AbcdEf0123456789aBCDEF01";
 afterEach(() => { cleanup(); setWalletAddress(null); });
 
 it("an address is shortened to its first six and last six characters, letters kept as they are", () => {
-  expect(shortAddress(ADDRESS)).toBe("0xAbCd.....CdEf01");
+  expect(shortAddress(ADDRESS)).toBe("0xabCD.....CDEF01");
 });
 
 it("the button reads Withdraw until a wallet is connected, then names the connected address", () => {
@@ -19,7 +19,7 @@ it("the button reads Withdraw until a wallet is connected, then names the connec
   cleanup();
   setWalletAddress(ADDRESS);
   render(<WithdrawPage />);
-  expect(screen.getByTestId("usdt-withdraw")).toHaveTextContent("Withdraw to 0xAbCd.....CdEf01");
+  expect(screen.getByTestId("usdt-withdraw")).toHaveTextContent("Withdraw to 0xabCD.....CDEF01");
 });
 
 it("a connected wallet reads Connected and stays kept on the device until the player taps Connected", () => {
