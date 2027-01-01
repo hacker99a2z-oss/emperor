@@ -5,7 +5,9 @@ const FRESH_MS = 60 * 60_000;
 const RETRY_MS = 5 * 60_000;
 const MAX_BYTES = 2_000_000;
 
-export const DEFAULT_TASK_CHATS = ["empire_war_grp", "emperors_grp", "emperors_payment"];
+import { TASK_CHATS } from "./rules.js";
+
+export const DEFAULT_TASK_CHATS = TASK_CHATS;
 
 export function createChatPhotos({ botToken, chats = DEFAULT_TASK_CHATS, fetch = globalThis.fetch, now = Date.now }) {
   const allowed = new Set(chats.map((chat) => chat.toLowerCase()));

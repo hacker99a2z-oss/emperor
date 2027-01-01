@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canClaimMilestone, membershipOutcome, qualifyingReferrals, referralRewardState, REFERRAL_MILESTONES } from "@/game/task-rules";
+import { milestoneState, canClaimMilestone, membershipOutcome, qualifyingReferrals, referralRewardState, REFERRAL_MILESTONES } from "@/game/task-rules";
 describe("Task reward rules", () => {
   it("awards 200 coins for verified membership", () => { expect(membershipOutcome(true, false).coins).toBe(200); });
   it("resets to Join and awards nothing without membership", () => { expect(membershipOutcome(false, false)).toEqual({ coins: 0, state: "join" }); });
@@ -14,5 +14,11 @@ describe("Task reward rules", () => {
   it("unlocks the 5 token reward at 10 qualifying friends", () => {
     expect(REFERRAL_MILESTONES[0]).toEqual({ goal: 10, reward: 5 });
     expect(canClaimMilestone(9, 10)).toBe(false); expect(canClaimMilestone(10, 10)).toBe(true);
+  });
+  it("a referral reward is claimed once for life and then stays Claimed", () => {
+    expect(milestoneState(0, 10, false)).toBe("locked");
+    expect(milestoneState(10, 10, false)).toBe("claim");
+    expect(milestoneState(10, 10, true)).toBe("claimed");
+    expect(milestoneState(0, 10, true)).toBe("claimed");
   });
 });

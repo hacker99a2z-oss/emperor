@@ -11,6 +11,8 @@ export type SavedPlayer = {
   nenoMilli: number; usdtMicro: number; coins: number;
   mining: { plan: number; popped: number; remainingMs: number } | null;
   boost: { remainingMs: number; running: boolean } | null;
+  /** Task rewards already paid, and (only when counted) the invited friends that count. */
+  claimed?: string[]; friends?: number;
 };
 
 export class ApiError extends Error {

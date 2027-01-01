@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { createPlayers, Refused, view } from "./players.js";
-import { verifyInitData } from "./telegram.js";
+import { isChatMember, verifyInitData } from "./telegram.js";
 import { createChatPhotos } from "./chat-photo.js";
 
 const MAX_BODY = 4096;
@@ -21,9 +21,12 @@ async function readJson(req) {
   throw new Refused("bad_request", 400);
 }
 
-export function createApp({ collection, botToken, origins, adsgramSecret = "", now = Date.now, taskChats, telegramFetch }) {
-  const chatPhoto = createChatPhotos({ botToken, now, ...(taskChats && { chats: taskChats }), ...(telegramFetch && { fetch: telegramFetch }) });
-  const players = createPlayers(collection, { adsConfirmed: !!adsgramSecret, now });
+export function createApp({ collection, botToken, origins, adsgramSecret = "", now = Date.now, telegramFetch }) {
+  const chatPhoto = createChatPhotos({ botToken, now, ...(telegramFetch && { fetch: telegramFetch }) });
+  const players = createPlayers(collection, {
+    adsConfirmed: !!adsgramSecret, now,
+    isMember: (chat, userId) => isChatMember(chat, userId, botToken, telegramFetch),
+  });
   // Each needs a signed-in Telegram player and answers with that player's saved state.
   const routes = {
     "POST /me": (id, _body, user) => players.load(user),
@@ -34,6 +37,8 @@ export function createApp({ collection, botToken, origins, adsgramSecret = "", n
     "POST /fight/start": (id) => players.startFight(id),
     "POST /fight/claim": (id, body) => players.claimFight(id, body.double === true),
     "POST /exchange": (id, body) => players.exchange(id, body.milli),
+    "POST /task/chat": (id, body) => players.claimChat(id, body.task),
+    "POST /task/friends": (id, body) => players.claimFriends(id, body.goal),
   };
 
   return createServer(async (req, res) => {

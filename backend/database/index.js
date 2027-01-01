@@ -9,5 +9,7 @@ export async function openDatabase(uri, name) {
   const exists = await db.listCollections({ name: "players" }, { nameOnly: true }).hasNext();
   if (exists) await db.command({ collMod: "players", validator: PLAYER_RULES });
   else await db.createCollection("players", { validator: PLAYER_RULES });
+  // Counting a player's invited friends looks them up by who invited them.
+  await db.collection("players").createIndex({ referredBy: 1 }, { sparse: true });
   return { players: db.collection("players"), close: () => client.close() };
 }

@@ -2,6 +2,7 @@ import { setAccount } from "./account";
 import { setNeno } from "./neno-balance";
 import { plans } from "./plans";
 import { callApi, hasBackend, type SavedPlayer } from "./player-api";
+import { setTaskProgress } from "./task-claims";
 import { setUsdtMicro } from "./usdt-balance";
 
 const SAVE_EVERY_MS = 5000;
@@ -11,10 +12,14 @@ function show(p: SavedPlayer) {
   setUsdtMicro(p.usdtMicro);
   plans.restore({ coins: p.coins, mining: p.mining, boost: p.boost });
   setAccount({ signedIn: true, displayName: p.name || null, avatarUrl: p.photoUrl });
+  setTaskProgress({ claimed: p.claimed, friends: p.friends });
 }
 
 /** Shows what is saved for this player, replacing whatever the screen says. */
 export const loadPlayer = async () => show(await callApi("/me"));
+
+/** Asks the backend for something only it can grant (a task reward) and shows what it saved; throws its refusal. */
+export const request = async (path: string, body: object = {}) => show(await callApi(path, body));
 
 /** Makes a change that is already on screen permanent; when it is refused the screen goes back to what is saved. */
 export function save(path: string, body: object = {}) {

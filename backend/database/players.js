@@ -4,6 +4,8 @@ import { START_COINS } from "../src/rules.js";
 export const newPlayer = (time) => ({
   nenoMilli: 0, minedMilli: 0, usdtMicro: 0, coins: START_COINS,
   mining: null, boost: null, fight: null, adsWatched: 0, createdAt: new Date(time),
+  // Task rewards already paid ("chat:<name>", "friends:<goal>"): each is paid once for life.
+  taskClaims: [],
 });
 
 const amount = { bsonType: "number", minimum: 0 };
@@ -19,6 +21,8 @@ export const PLAYER_RULES = {
       mining: { bsonType: ["object", "null"] },
       boost: { bsonType: ["object", "null"] },
       fight: { bsonType: ["object", "null"] },
+      taskClaims: { bsonType: "array", uniqueItems: true, items: { bsonType: "string" } },
+      referredBy: { bsonType: ["string", "null"] },
     },
   },
 };

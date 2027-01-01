@@ -27,6 +27,9 @@ export function view(p) {
     coins: p.coins,
     mining: left > 0 ? { plan: p.mining.plan, popped: p.mining.popped, remainingMs: left * rules.popEveryMs(plan) } : null,
     boost: p.boost,
+    claimed: p.taskClaims ?? [],
+    // Only counted when the Task page needs it; absent otherwise.
+    ...(p.friends !== undefined && { friends: p.friends }),
   };
 }
 
@@ -34,23 +37,49 @@ export function view(p) {
  * Every change is one atomic update whose filter holds the rule it depends on,
  * so two taps or two phones at once can never spend or be paid twice.
  */
-export function createPlayers(players, { adsConfirmed = false, now = Date.now } = {}) {
+export function createPlayers(players, { adsConfirmed = false, now = Date.now, isMember = async () => false } = {}) {
   const change = (filter, update) => players.findOneAndUpdate(filter, update, { returnDocument: "after" });
   const must = (player, code) => {
     if (!player) throw new Refused(code);
     return player;
   };
 
+  /** Invited friends whose balance has reached the goal. */
+  const friends = (id) => players.countDocuments({ referredBy: id, nenoMilli: { $gte: rules.REFERRAL_BALANCE_GOAL_MILLI } });
+  const withFriends = async (player) => ({ ...player, friends: await friends(player._id) });
+  /** Pays a task reward unless this player already had it: the filter and the payment are one update. */
+  const payOnce = async (id, key, inc) =>
+    withFriends(must(await change({ _id: id, taskClaims: { $ne: key } }, { $addToSet: { taskClaims: key }, $inc: inc }), "already_claimed"));
+
   return {
-    load: (user) =>
-      players.findOneAndUpdate(
+    /** The inviter is recorded only when the record is created, so it can never be changed or added later. */
+    load: async (user) =>
+      withFriends(await players.findOneAndUpdate(
         { _id: user.id },
         {
           $set: { name: user.name, photoUrl: user.photoUrl, seenAt: new Date(now()) },
-          $setOnInsert: newPlayer(now()),
+          $setOnInsert: { ...newPlayer(now()), referredBy: user.inviter && user.inviter !== user.id ? user.inviter : null },
         },
         { upsert: true, returnDocument: "after" },
-      ),
+      )),
+
+    /** 200 coins for being in one of the owner's chats, once per chat for life. */
+    async claimChat(id, index) {
+      const chat = rules.TASK_CHATS[wholeNumber(index)];
+      if (!chat) throw new Refused("bad_request", 400);
+      const key = `chat:${chat}`;
+      if (await players.findOne({ _id: id, taskClaims: key }, { projection: { _id: 1 } })) throw new Refused("already_claimed");
+      if (!(await isMember(chat, id))) throw new Refused("not_member");
+      return payOnce(id, key, { coins: rules.CHANNEL_REWARD_COINS });
+    },
+
+    /** The Neno for reaching a number of counting friends, once per number for life. */
+    async claimFriends(id, goal) {
+      const milestone = rules.REFERRAL_MILESTONES.find((m) => m.goal === wholeNumber(goal));
+      if (!milestone) throw new Refused("bad_request", 400);
+      if ((await friends(id)) < milestone.goal) throw new Refused("not_enough_friends");
+      return payOnce(id, `friends:${milestone.goal}`, { nenoMilli: milestone.reward * 1000 });
+    },
 
     async buyMining(id, planIndex) {
       const plan = rules.MINING_PLANS[wholeNumber(planIndex)];

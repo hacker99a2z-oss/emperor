@@ -389,6 +389,12 @@
 .task-arrow { width: 5cqw; height: 5cqw; color: var(--refer-fill-glow); stroke-width: 3; }
 .task-reward { width: 29cqw; height: 7cqw; padding: 0; gap: 1cqw; border-radius: 3cqw; }
 .task-reward:disabled { opacity: .45; }
+/* A tap is felt: the button sinks and darkens while it is held. */
+.task-action, .task-reward { transition: transform .09s ease-out, filter .09s ease-out; }
+.task-action:active:not(:disabled), .task-reward:active:not(:disabled) { transform: translateY(.5cqw) scale(.92); filter: brightness(.82); }
+/* Paid once for life: the button stays, greyed and off. */
+.task-action.task-claimed:disabled, .task-reward.task-claimed:disabled { opacity: .7; filter: grayscale(.85); }
+@media (prefers-reduced-motion: reduce) { .task-action, .task-reward { transition: none; } }
 .task-reward .task-button-label { font-size: 3.2cqw; }
 .task-token { width: 4.9cqw; height: 4.9cqw; object-fit: contain; }
 .task-notice { text-align: center; color: var(--task-ink); font-size: 2.5cqw; font-weight: 700; }

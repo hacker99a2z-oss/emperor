@@ -94,3 +94,50 @@ test("the database itself refuses a balance below zero", async () => {
   await assert.rejects(give({ nenoMilli: -1 }), /failed validation/);
   await assert.rejects(give({ coins: -1 }), /failed validation/);
 });
+
+// ----- Task page rewards
+/** A stand-in Telegram where only the listed "chat user" pairs are members. */
+const members = (...pairs) => async (address) => {
+  const q = new URL(address).searchParams;
+  return new Response(JSON.stringify({ ok: true, result: { status: pairs.includes(`${q.get("chat_id")} ${q.get("user_id")}`) ? "member" : "left" } }));
+};
+const invited = (id, inviter) => {
+  const p = new URLSearchParams({ auth_date: String(Math.floor(now / 1000)), start_param: `ref_${inviter}`, user: JSON.stringify({ id }) });
+  const text = [...p].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+  p.set("hash", createHmac("sha256", createHmac("sha256", "WebAppData").update(TOKEN).digest()).update(text).digest("hex"));
+  return p.toString();
+};
+
+test("a new player has claimed nothing and has no counting friends", async () => {
+  const me = await post("/me");
+  assert.deepEqual([me.claimed, me.friends], [[], 0]);
+});
+test("a chat task pays 200 coins to a member, once for life, also when claimed twice at once", async () => {
+  const at = await listen({ telegramFetch: members("@empire_war_grp 7") });
+  try {
+    assert.equal((await post("/task/chat", { task: 1 }, { at })).error, "not_member");
+    assert.equal((await post("/task/chat", { task: 9 }, { at })).status, 400);
+    const both = await Promise.all([post("/task/chat", { task: 0 }, { at }), post("/task/chat", { task: 0 }, { at })]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+    const again = await post("/task/chat", { task: 0 }, { at });
+    assert.deepEqual([again.status, again.error], [409, "already_claimed"]);
+    const me = await post("/me");
+    assert.deepEqual([me.coins, me.claimed], [200, ["chat:empire_war_grp"]]);
+  } finally { at.app.close(); }
+});
+test("only friends who joined through the player's link and hold 20 Neno count, and each reward pays once", async () => {
+  for (let id = 100; id < 111; id++) await post("/me", {}, { auth: invited(id, 7) });
+  await post("/me", {}, { auth: invited(7, 7) }); // inviting yourself does nothing
+  await post("/me", {}, { auth: invited(100, 999) }); // an existing player's inviter never changes
+  assert.equal((await post("/me")).friends, 0);
+  assert.equal((await post("/task/friends", { goal: 10 })).error, "not_enough_friends");
+  await players.updateMany({ referredBy: "7", _id: { $ne: "110" } }, { $set: { nenoMilli: 20_000 } });
+  await players.updateOne({ _id: "110" }, { $set: { nenoMilli: 19_999 } });
+  assert.equal((await post("/me")).friends, 10);
+  assert.equal((await post("/task/friends", { goal: 100 })).error, "not_enough_friends");
+  assert.equal((await post("/task/friends", { goal: 11 })).status, 400);
+  const both = await Promise.all([post("/task/friends", { goal: 10 }), post("/task/friends", { goal: 10 })]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  const me = await post("/me");
+  assert.deepEqual([me.nenoMilli, me.claimed], [5000, ["friends:10"]]);
+});

@@ -20,3 +20,17 @@ export const popEveryMs = (plan) => (plan.minutes * 60_000) / planPops(plan);
 /** The most a plan can have given: never more than the time since it was bought allows. */
 export const popsAllowed = (plan, boughtAt, now) =>
   Math.min(planPops(plan), Math.max(0, Math.floor((now - boughtAt) / popEveryMs(plan))));
+
+/** Joining one of the owner's Telegram chats pays this many coins, once per chat for life. */
+export const CHANNEL_REWARD_COINS = 200;
+/** The Task page's chats, in the order it lists them. */
+export const TASK_CHATS = ["empire_war_grp", "emperors_grp", "emperors_payment"];
+/** An invited friend counts once their balance holds this many thousandths of a Neno. */
+export const REFERRAL_BALANCE_GOAL_MILLI = 20_000;
+/** Friends needed, and the Neno paid once for life when that many count. */
+export const REFERRAL_MILESTONES = [
+  { goal: 10, reward: 5 },
+  { goal: 100, reward: 80 },
+  { goal: 500, reward: 400 },
+  { goal: 1000, reward: 800 },
+];
