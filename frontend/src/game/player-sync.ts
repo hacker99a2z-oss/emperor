@@ -6,10 +6,12 @@ import { setTaskProgress } from "./task-claims";
 import { launchUser } from "./telegram-launch";
 import { setTelegramUser, whenTelegramUser, type TelegramUser } from "./telegram-user";
 import { setUsdtMicro } from "./usdt-balance";
+import { setWithdrawals } from "./withdrawals";
 
 function show(p: SavedPlayer) {
   setNeno(p.nenoMilli);
   setUsdtMicro(p.usdtMicro);
+  setWithdrawals(p.withdrawals);
   setAccount({ signedIn: true, displayName: p.name || null, avatarUrl: p.photoUrl });
   setTaskProgress({ claimed: p.claimed, friends: p.friends });
   if (p.referrals) setReferrals(p.referrals.map((f) => ({ name: f.name, avatar: f.photoUrl, balance: f.nenoMilli / 1000 })));
@@ -19,6 +21,7 @@ function show(p: SavedPlayer) {
 function showNobody() {
   setNeno(0);
   setUsdtMicro(0);
+  setWithdrawals([]);
   setAccount({ signedIn: false, displayName: null, avatarUrl: null });
   setTaskProgress({ claimed: [], friends: 0 });
   setReferrals([]);

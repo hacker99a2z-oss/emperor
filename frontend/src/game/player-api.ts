@@ -1,3 +1,4 @@
+import type { Withdrawal } from "./withdrawals";
 import { launchData, telegramScriptLoaded } from "./telegram-launch";
 
 // The player's saved record on the owner's own backend (backend/, MongoDB). Without VITE_API_URL
@@ -15,6 +16,8 @@ export type SavedPlayer = {
   claimed?: string[]; friends?: number;
   /** Everyone who joined through this player's link (only when the player is loaded). */
   referrals?: { name: string; photoUrl: string | null; nenoMilli: number }[];
+  /** The player's own withdrawals, newest first. */
+  withdrawals?: Withdrawal[];
 };
 
 export class ApiError extends Error {

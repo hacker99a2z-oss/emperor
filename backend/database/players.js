@@ -21,6 +21,7 @@ export const PLAYER_RULES = {
       fight: { bsonType: ["object", "null"] },
       taskClaims: { bsonType: "array", uniqueItems: true, items: { bsonType: "string" } },
       referredBy: { bsonType: ["string", "null"] },
+      withdrawals: { bsonType: "array", items: { bsonType: "object", required: ["id", "micro", "address", "status", "at"] } },
     },
   },
 };

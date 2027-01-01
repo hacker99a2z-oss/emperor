@@ -20,3 +20,7 @@ export const REFERRAL_MILESTONES = [
   { goal: 500, reward: 400 },
   { goal: 1000, reward: 800 },
 ];
+/** The smallest withdrawal: 0.02 USDT. */
+export const MIN_WITHDRAW_MICRO = 20_000;
+/** The channel every paid withdrawal is posted in. */
+export const PAYMENT_CHANNEL = "emperors_payment";

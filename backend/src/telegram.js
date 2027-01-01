@@ -41,3 +41,13 @@ export async function isChatMember(chat, userId, botToken, fetch = globalThis.fe
   const { status, is_member } = data.result;
   return MEMBER.has(status) || (status === "restricted" && is_member === true);
 }
+
+/** Calls a Bot API method and answers its result; throws Telegram's own reason when it refuses. */
+export async function callTelegram(method, body, botToken, fetch = globalThis.fetch) {
+  const response = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000),
+  });
+  const data = await response.json();
+  if (!data.ok) throw new Error(`Telegram ${method} failed: ${data.description ?? response.status}`);
+  return data.result;
+}

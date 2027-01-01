@@ -8,7 +8,8 @@ import usdtLogo from "@/assets/withdraw-usdt-logo.png.asset.json";
 import { useNenoBalance } from "@/game/neno-balance";
 import { nenoToUsdt } from "@/game/exchange";
 import { ApiError, callApi } from "@/game/player-api";
-import { loadPlayer } from "@/game/player-sync";
+import { loadPlayer, request } from "@/game/player-sync";
+import { WithdrawHistory } from "@/components/WithdrawHistory";
 import { canWithdraw, useUsdtBalance } from "@/game/usdt-balance";
 import { connectTrustWallet, disconnectWallet, prepareWallet, shortAddress, useWalletAddress, WalletError } from "@/game/wallet";
 
@@ -96,6 +97,22 @@ function UsdtWithdrawCard() {
     }
     setConnecting(false);
   };
+  const [sending, setSending] = useState(false);
+  // The backend takes the USDT and files the request; the history below then shows where it stands.
+  const withdraw = async () => {
+    if (!ok || sending) return;
+    if (!address) { toast.error("Connect your wallet first."); return; }
+    setSending(true);
+    try {
+      await request("/withdraw", { micro: Math.round(Number(amount) * 1e6), address });
+      setAmount("");
+      toast.success("Withdrawal requested.");
+    } catch (reason) {
+      toast.error(reason instanceof ApiError && reason.code === "not_enough" ? "Not enough USDT" : "Could not withdraw. Try again.");
+      await loadPlayer().catch(() => {});
+    }
+    setSending(false);
+  };
   return (
     <div data-testid="withdraw-card-wide" className={`flex h-full min-w-0 flex-1 flex-col justify-center gap-2 p-2 ${card}`}>
       <div className="flex items-center gap-2">
@@ -109,7 +126,7 @@ function UsdtWithdrawCard() {
       </div>
       <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="Minimum 0.02" aria-label="USDT withdraw amount" className={`${field} mx-auto w-[9.5rem]! px-2 text-right ${low ? "text-red-600" : ""}`} />
       {/* With an address the label is longer, so it is set smaller to stay on one line. */}
-      <button type="button" disabled={!ok} data-testid="usdt-withdraw" className={`${greenBtn} whitespace-nowrap disabled:opacity-50`} style={address ? { fontSize: "clamp(10px, 3.2vw, 16px)" } : undefined}>
+      <button type="button" disabled={!ok || sending} data-testid="usdt-withdraw" onClick={() => void withdraw()} className={`${greenBtn} whitespace-nowrap disabled:opacity-50`} style={address ? { fontSize: "clamp(10px, 3.2vw, 16px)" } : undefined}>
         {address ? `Withdraw to ${shortAddress(address)}` : "Withdraw"}
       </button>
     </div>
@@ -142,8 +159,7 @@ export function WithdrawPage() {
           <img src={banner.url} alt="Withdrawal History" draggable={false} className="relative z-10 mx-auto block w-[96%] shrink-0" />
           {/* The ribbon overlaps the card's top edge, as in the design. */}
           <div data-testid="withdraw-history" className={`-mt-[7%] flex min-h-0 flex-1 flex-col overflow-hidden pt-[7%] ${card}`}>
-            {/* No withdrawal is stored yet, so there is none to list. */}
-            <p data-testid="withdraw-history-empty" className="m-auto px-3 text-center text-sm font-extrabold text-[#5a2a0a]">No withdrawals yet</p>
+            <WithdrawHistory />
           </div>
         </div>
       </div>

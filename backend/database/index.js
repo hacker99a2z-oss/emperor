@@ -11,5 +11,7 @@ export async function openDatabase(uri, name) {
   else await db.createCollection("players", { validator: PLAYER_RULES });
   // Counting a player's invited friends looks them up by who invited them.
   await db.collection("players").createIndex({ referredBy: 1 }, { sparse: true });
+  // Requests still waiting to be handed to the admins are looked up by their state.
+  await db.collection("players").createIndex({ "withdrawals.status": 1 }, { sparse: true });
   return { players: db.collection("players"), close: () => client.close() };
 }

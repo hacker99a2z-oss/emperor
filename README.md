@@ -25,4 +25,10 @@ Do it in this order; the two addresses need each other.
 4. Put the Cloudflare address into the backend's `FRONTEND_ORIGIN`.
 5. In @BotFather set the Mini App address to the Cloudflare address, and use the same address in AdsGram.
 
+## Withdrawals
+
+A player's Withdraw takes the USDT from their balance and sends the request (user, amount, address) to the admin as a bot message with **Approve** and **Reject** under it. Approve pays the USDT (BEP20) from the owner's wallet and posts the details in the payment channel; the player's history then shows a green View button that opens that post. Reject marks it Rejected; the USDT is not given back.
+
+Backend variables (`backend/.env.example`): `ADMIN_IDS` (your Telegram ID; press Start in the bot once), `BACKEND_URL` (the backend's own address), `PAYOUT_PRIVATE_KEY` (the paying wallet: keep USDT BEP20 and a little BNB in it, and nothing you are not ready to pay out). The bot must be an admin of the payment channel to post there. The backend sets the bot's webhook to itself, so the bot cannot also be run by another program that reads its updates.
+
 Pictures: the site carries its own copies in `frontend/pages-assets/`.

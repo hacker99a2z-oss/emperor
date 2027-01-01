@@ -142,3 +142,115 @@ test("the Refer page gets the player's own invited friends, oldest first, and no
   // Only loading the player sends the list; other answers leave the page as it is.
   assert.equal((await post("/fight/start")).referrals, undefined);
 });
+
+// ----- Withdrawals
+const ADDRESS = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
+/** A stand-in Telegram that keeps what the bot sent; `down` makes every call fail. */
+const telegram = () => {
+  const sent = [];
+  const fetch = async (address, init) => {
+    const call = { method: new URL(address).pathname.split("/").pop(), ...JSON.parse(init.body) };
+    if (fetch.down) return new Response(JSON.stringify({ ok: false, description: "down" }));
+    sent.push(call);
+    return new Response(JSON.stringify({ ok: true, result: { message_id: sent.length } }));
+  };
+  return { sent, fetch };
+};
+/** A stand-in wallet that counts the payments it signed and sent. */
+const wallet = (result = "paid") => {
+  const w = { signed: 0, sent: 0, result, sign: async () => ({ rawTx: `0xraw${++w.signed}`, hash: `0xhash${w.signed}`, nonce: w.signed }), settle: async () => (w.sent++, w.result) };
+  return w;
+};
+const { webhookSecret } = await import("../src/server.js");
+/** An admin's (or anybody's) tap on a button under the bot's message, then waits until the backend has acted on it. */
+const tap = async (at, tg, data, from = 9, secret = webhookSecret(TOKEN)) => {
+  const edits = tg.sent.filter((c) => c.method === "editMessageText").length;
+  const r = await fetch(`${at.url}/telegram/webhook`, {
+    method: "POST", headers: { "x-telegram-bot-api-secret-token": secret },
+    body: JSON.stringify({ callback_query: { id: "q", from: { id: from }, data, message: { message_id: 1, chat: { id: 9 } } } }),
+  });
+  for (let i = 0; r.ok && from === 9 && i < 100 && tg.sent.filter((c) => c.method === "editMessageText").length === edits; i++) await new Promise((done) => setTimeout(done, 20));
+  return r.status;
+};
+const buttonOf = (message, label) => message.reply_markup.inline_keyboard[0].find((b) => b.text.includes(label)).callback_data;
+const withWithdrawals = async (extra, run) => {
+  const tg = telegram();
+  const at = await listen({ admins: ["9"], telegramFetch: tg.fetch, ...extra });
+  try { await run(at, tg); } finally { at.app.close(); }
+};
+
+test("a withdrawal takes the USDT once, needs 0.02 USDT and a wallet address, and reaches the admin with the user, amount and address", () => withWithdrawals({}, async (at, tg) => {
+  await give({ usdtMicro: 50_000 });
+  assert.equal((await post("/withdraw", { micro: 19_999, address: ADDRESS }, { at })).status, 400);
+  assert.equal((await post("/withdraw", { micro: 20_000, address: "0x12" }, { at })).status, 400);
+  assert.equal((await post("/withdraw", { micro: 60_000, address: ADDRESS }, { at })).error, "not_enough");
+  const both = await Promise.all([post("/withdraw", { micro: 30_000, address: ADDRESS }, { at }), post("/withdraw", { micro: 30_000, address: ADDRESS }, { at })]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  const me = await post("/me", {}, { at });
+  assert.equal(me.usdtMicro, 20_000);
+  assert.deepEqual(me.withdrawals.map((w) => [w.micro, w.address, w.status]), [[30_000, ADDRESS, "waiting"]]);
+  const [message] = tg.sent;
+  assert.equal(message.chat_id, "9");
+  for (const part of ["Rafi", "ID <code>7</code>", "0.03 USDT", ADDRESS]) assert.ok(message.text.includes(part), part);
+}));
+test("a request stays pending until an admin has it", () => withWithdrawals({}, async (at, tg) => {
+  await give({ usdtMicro: 20_000 });
+  tg.fetch.down = true;
+  assert.equal((await post("/withdraw", { micro: 20_000, address: ADDRESS }, { at })).withdrawals[0].status, "pending");
+  tg.fetch.down = false;
+  await at.app.withdrawals.handOverPending();
+  assert.equal((await post("/me", {}, { at })).withdrawals[0].status, "waiting");
+  assert.equal(tg.sent.length, 1);
+}));
+test("Approve pays once from the wallet, posts the details in the payment channel and gives the player the post's link", async () => {
+  const payout = wallet();
+  await withWithdrawals({ payout }, async (at, tg) => {
+    await give({ usdtMicro: 20_000 });
+    await post("/withdraw", { micro: 20_000, address: ADDRESS }, { at });
+    const approve = buttonOf(tg.sent[0], "Approve");
+    assert.equal(await tap(at, tg, approve, 7), 200); // the player is no admin
+    assert.equal(await tap(at, tg, approve, 9, "wrong"), 403);
+    assert.equal(payout.signed, 0);
+    await tap(at, tg, approve);
+    await tap(at, tg, approve);
+    assert.deepEqual([payout.signed, payout.sent], [1, 1]);
+    const posts = tg.sent.filter((c) => c.chat_id === "@emperors_payment");
+    assert.equal(posts.length, 1);
+    for (const part of ["Rafi", "ID <code>7</code>", "0.02 USDT", ADDRESS, "0xhash1"]) assert.ok(posts[0].text.includes(part), part);
+    const [mine] = (await post("/me", {}, { at })).withdrawals;
+    assert.deepEqual([mine.status, mine.postUrl], ["paid", `https://t.me/emperors_payment/${tg.sent.indexOf(posts[0]) + 1}`]);
+    assert.equal(await tap(at, tg, buttonOf(tg.sent[0], "Reject")), 200);
+    assert.equal((await post("/me", {}, { at })).withdrawals[0].status, "paid");
+  });
+});
+test("a payment still on its way is never signed twice, and one that failed goes back to the admin", async () => {
+  const payout = wallet("unknown");
+  await withWithdrawals({ payout }, async (at, tg) => {
+    await give({ usdtMicro: 20_000 });
+    await post("/withdraw", { micro: 20_000, address: ADDRESS }, { at });
+    await tap(at, tg, buttonOf(tg.sent[0], "Approve"));
+    assert.equal((await post("/me", {}, { at })).withdrawals[0].status, "paying");
+    const check = buttonOf(tg.sent.at(-1), "Check");
+    payout.result = "paid";
+    await tap(at, tg, check);
+    assert.deepEqual([payout.signed, payout.sent, (await post("/me", {}, { at })).withdrawals[0].status], [1, 2, "paid"]);
+
+    await give({ usdtMicro: 20_000 });
+    await post("/withdraw", { micro: 20_000, address: ADDRESS }, { at });
+    payout.result = "failed";
+    await tap(at, tg, buttonOf(tg.sent.findLast((c) => c.method === "sendMessage" && c.chat_id === "9"), "Approve"));
+    const me = await post("/me", {}, { at });
+    assert.deepEqual([me.withdrawals[0].status, me.usdtMicro], ["waiting", 0]);
+    assert.ok(buttonOf(tg.sent.at(-1), "Approve"));
+  });
+});
+test("Reject marks it rejected, pays nothing and gives no USDT back; without a wallet Approve leaves it waiting", () => withWithdrawals({}, async (at, tg) => {
+  await give({ usdtMicro: 20_000 });
+  await post("/withdraw", { micro: 20_000, address: ADDRESS }, { at });
+  await tap(at, tg, buttonOf(tg.sent[0], "Approve"));
+  assert.equal((await post("/me", {}, { at })).withdrawals[0].status, "waiting");
+  await tap(at, tg, buttonOf(tg.sent[0], "Reject"));
+  const me = await post("/me", {}, { at });
+  assert.deepEqual([me.withdrawals[0].status, me.usdtMicro], ["rejected", 0]);
+  assert.equal(tg.sent.some((c) => c.chat_id === "@emperors_payment"), false);
+}));

@@ -1,5 +1,6 @@
 import { newPlayer } from "../database/players.js";
 import * as rules from "./rules.js";
+import { historyOf } from "./withdrawals.js";
 
 /** A refusal the app can act on; anything else thrown is a server fault. */
 export class Refused extends Error {
@@ -24,6 +25,8 @@ export function view(p) {
     usdtMicro: p.usdtMicro,
     coins: p.coins,
     claimed: p.taskClaims ?? [],
+    // The Withdraw page's history, newest first.
+    withdrawals: historyOf(p),
     // Only counted when the Task page needs it; absent otherwise.
     ...(p.friends !== undefined && { friends: p.friends }),
     // The Refer page's list, only when the player is loaded: what the inviter may see of each friend.
