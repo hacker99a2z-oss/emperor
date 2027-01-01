@@ -4,8 +4,7 @@ import board from "@/assets/refer-board-wide.png.asset.json";
 import copyBtn from "@/assets/refer_copy_button.png.asset.json";
 import telegramBtn from "@/assets/refer_telegram_button.png.asset.json";
 import { DEMO_REFERRALS as REFERRALS } from "@/game/demo-referrals";
-import { REFERRAL_MINED_GOAL } from "@/game/task-rules";
-import pickaxe from "@/assets/pickaxe_clear.png.asset.json";
+import { REFERRAL_BALANCE_GOAL, referralRewardState } from "@/game/task-rules";
 
 // Refer page: the whole Refer & Earn picture (forest extended on both sides), unblurred.
 // It is sized by height so the title always shows, and the "Your Referral" box's bottom
@@ -18,8 +17,9 @@ const pct = (x: number, y: number, w: number, h: number) => ({
   left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%`, height: `${(h / H) * 100}%`,
 });
 
-// The owner's bot. A player's own Telegram id rides along as the start parameter, so the
-// bot can tell who invited a newcomer; outside Telegram the plain bot link is shown.
+// The owner's bot. A player's own Telegram id rides along as the startapp parameter, which
+// opens the game itself (not the bot chat) and reaches it as start_param, so the inviter is
+// known; outside Telegram the plain bot link is shown.
 const BOT_LINK = "https://t.me/empire_warbot";
 type TelegramWindow = Window & { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { id?: number } } } } };
 // Placeholder data until referrals are real. Everyone is listed, oldest first,
@@ -28,9 +28,11 @@ type TelegramWindow = Window & { Telegram?: { WebApp?: { initDataUnsafe?: { user
 export function ReferPage() {
   const [copied, setCopied] = useState(false);
   const [link, setLink] = useState(BOT_LINK);
+  // Display-only until referrals are real: a claimed friend stays claimed for this visit.
+  const [claimed, setClaimed] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     const id = (window as TelegramWindow).Telegram?.WebApp?.initDataUnsafe?.user?.id;
-    if (id) setLink(`${BOT_LINK}?start=ref_${id}`);
+    if (id) setLink(`${BOT_LINK}?startapp=ref_${id}`);
   }, []);
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); } catch {
@@ -85,8 +87,16 @@ export function ReferPage() {
             <img src={telegramBtn.url} alt="" draggable={false} className="h-full w-auto rounded-[4cqw]" />
           </button>
 
+          {/* Reward rule, drawn over the painted one: a cream patch in the panel's own colour. */}
+          <p
+            className="absolute flex items-center justify-center whitespace-nowrap text-center font-extrabold text-[var(--refer-rule)]"
+            style={{ ...pct(344, 620, 460, 74), fontSize: "2.45cqw", lineHeight: 1.2, background: "var(--refer-panel)", boxShadow: "0 0 1cqw 0.6cqw var(--refer-panel)" }}
+          >
+            When your friend's balance<br />reaches {REFERRAL_BALANCE_GOAL} Neno Token, you get:
+          </p>
+
           {/* Your Referral list: everyone, scrolled down inside the cream panel.
-              avatar · name · pickaxe + mining progress (fixed column) */}
+              avatar · name · balance progress toward the goal (fixed column) */}
           <ul
             className="absolute flex flex-col justify-start gap-[1cqw] overflow-y-auto overscroll-contain px-[2.5cqw] py-[2cqw] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={pct(228, 936, 696, 262)}
@@ -95,9 +105,8 @@ export function ReferPage() {
               <li key={r.name} className="flex items-center gap-[2cqw]" style={{ height: "6.4cqw" }}>
                 <img src={r.avatar} alt="" draggable={false} className="h-full w-auto shrink-0 rounded-full" />
                 <span className="min-w-0 flex-1 truncate font-extrabold text-[var(--refer-ink)]" style={{ fontSize: "3.2cqw" }}>{r.name}</span>
-                <div className="flex shrink-0 items-center gap-[1cqw]" style={{ width: "19cqw" }}>
-                  <img src={pickaxe.url} alt="" draggable={false} className="h-[4.6cqw] w-auto shrink-0" />
-                  <MiningBar mined={r.mined} />
+                <div className="flex shrink-0 items-center" style={{ width: "14.5cqw" }}>
+                  <BalanceBar balance={r.balance} claimed={claimed.has(r.name)} onClaim={() => setClaimed((done) => new Set(done).add(r.name))} />
                 </div>
               </li>
             ))}
@@ -108,24 +117,24 @@ export function ReferPage() {
   );
 }
 
-// Mining bar as in the design: brown track, blue fill while mining, green when the
-// friend reaches the goal, with the Neno count under it and Claim above it when full.
-const GOAL = REFERRAL_MINED_GOAL;
-function MiningBar({ mined }: { mined: number }) {
-  const full = mined >= GOAL;
-  const pctDone = Math.min(100, (mined / GOAL) * 100);
-  const fill = full ? "var(--refer-fill)" : "var(--refer-blue)";
-  const glow = full ? "var(--refer-fill-glow)" : "var(--refer-blue-glow)";
+// Balance bar: brown track, blue fill while the friend's profile balance grows, green
+// Claim at the goal, and a flat "Claimed" once taken, since each friend pays out once.
+const GOAL = REFERRAL_BALANCE_GOAL;
+function BalanceBar({ balance, claimed, onClaim }: { balance: number; claimed: boolean; onClaim: () => void }) {
+  const state = referralRewardState(balance, claimed);
+  const pctDone = state === "progress" ? Math.min(100, (balance / GOAL) * 100) : 100;
+  const fill = state === "claim" ? "var(--refer-fill)" : state === "claimed" ? "var(--refer-track)" : "var(--refer-blue)";
+  const glow = state === "claim" ? "var(--refer-fill-glow)" : state === "claimed" ? "var(--refer-track-edge)" : "var(--refer-blue-glow)";
   return (
     <div className="relative h-[3.4cqw] flex-1 overflow-hidden rounded-full bg-[var(--refer-track)]" style={{ boxShadow: "inset 0 0 0 1px var(--refer-track-edge)" }}>
       <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pctDone}%`, backgroundImage: `linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.15) 45%, rgba(255,255,255,0) 50%), linear-gradient(180deg, ${fill}, ${glow})` }} />
-      {full ? (
-        <button type="button" className="absolute inset-0 flex items-center justify-center font-extrabold leading-none text-[var(--refer-field)] active:scale-95" style={{ fontSize: "2.2cqw", textShadow: "0 1px 0 var(--refer-bar-edge)" }}>
+      {state === "claim" ? (
+        <button type="button" onClick={onClaim} className="absolute inset-0 flex items-center justify-center font-extrabold leading-none text-[var(--refer-field)] active:scale-95" style={{ fontSize: "2.2cqw", textShadow: "0 1px 0 var(--refer-bar-edge)" }}>
           Claim
         </button>
       ) : (
         <span className="absolute inset-0 flex items-center justify-center font-extrabold leading-none text-[var(--refer-field)]" style={{ fontSize: "2cqw", textShadow: "0 1px 1px var(--refer-ink)" }}>
-          {mined.toFixed(3)}
+          {state === "claimed" ? "Claimed" : balance.toFixed(3)}
         </span>
       )}
     </div>

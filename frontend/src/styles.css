@@ -352,6 +352,8 @@
 :root, .dark {
   --refer-ink: oklch(0.32 0.07 45);
   --refer-field: oklch(0.96 0.04 85);
+  --refer-panel: rgb(252 221 143);
+  --refer-rule: rgb(95 23 0);
   --refer-fill: oklch(0.78 0.2 145);
   --refer-fill-glow: oklch(0.6 0.19 145);
   --refer-blue: oklch(0.72 0.16 240);
