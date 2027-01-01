@@ -141,3 +141,24 @@ test("only friends who joined through the player's link and hold 20 Neno count, 
   const me = await post("/me");
   assert.deepEqual([me.nenoMilli, me.claimed], [5000, ["friends:10"]]);
 });
+test("the Refer page gets the player's own invited friends, oldest first, and nobody else's", async () => {
+  assert.deepEqual((await post("/me")).referrals, []);
+  const join = (id, name, inviter) => {
+    const p = new URLSearchParams({ auth_date: String(Math.floor(now / 1000)), start_param: `ref_${inviter}`, user: JSON.stringify({ id, first_name: name }) });
+    const text = [...p].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+    p.set("hash", createHmac("sha256", createHmac("sha256", "WebAppData").update(TOKEN).digest()).update(text).digest("hex"));
+    return post("/me", {}, { auth: p.toString() });
+  };
+  await join(201, "Karim", 7);
+  now += 1000;
+  await join(202, "Salma", 7);
+  await join(203, "Other", 999);
+  await players.updateOne({ _id: "202" }, { $set: { nenoMilli: 12_500 } });
+  assert.deepEqual((await post("/me")).referrals, [
+    { name: "Karim", photoUrl: null, nenoMilli: 0 },
+    { name: "Salma", photoUrl: null, nenoMilli: 12_500 },
+  ]);
+  // Only loading the player sends the list; other answers leave the page as it is.
+  await give({ coins: 500 });
+  assert.equal((await post("/boost/buy")).referrals, undefined);
+});

@@ -2,6 +2,7 @@ import { setAccount } from "./account";
 import { setNeno } from "./neno-balance";
 import { plans } from "./plans";
 import { callApi, hasBackend, type SavedPlayer } from "./player-api";
+import { setReferrals } from "./referrals";
 import { setTaskProgress } from "./task-claims";
 import { setUsdtMicro } from "./usdt-balance";
 
@@ -13,6 +14,7 @@ function show(p: SavedPlayer) {
   plans.restore({ coins: p.coins, mining: p.mining, boost: p.boost });
   setAccount({ signedIn: true, displayName: p.name || null, avatarUrl: p.photoUrl });
   setTaskProgress({ claimed: p.claimed, friends: p.friends });
+  if (p.referrals) setReferrals(p.referrals.map((f) => ({ name: f.name, avatar: f.photoUrl, balance: f.nenoMilli / 1000 })));
 }
 
 /** Shows what is saved for this player, replacing whatever the screen says. */

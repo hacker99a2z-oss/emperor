@@ -30,8 +30,13 @@ export function view(p) {
     claimed: p.taskClaims ?? [],
     // Only counted when the Task page needs it; absent otherwise.
     ...(p.friends !== undefined && { friends: p.friends }),
+    // The Refer page's list, only when the player is loaded: what the inviter may see of each friend.
+    ...(p.referrals && { referrals: p.referrals.map((f) => ({ name: f.name ?? "", photoUrl: f.photoUrl ?? null, nenoMilli: f.nenoMilli ?? 0 })) }),
   };
 }
+
+/** The most invited friends the Refer page is sent, oldest first. */
+export const REFERRAL_LIST_MAX = 500;
 
 /**
  * Every change is one atomic update whose filter holds the rule it depends on,
@@ -47,21 +52,26 @@ export function createPlayers(players, { adsConfirmed = false, now = Date.now, i
   /** Invited friends whose balance has reached the goal. */
   const friends = (id) => players.countDocuments({ referredBy: id, nenoMilli: { $gte: rules.REFERRAL_BALANCE_GOAL_MILLI } });
   const withFriends = async (player) => ({ ...player, friends: await friends(player._id) });
+  /** Everyone who joined through this player's link, whatever their balance. */
+  const invited = (id) => players.find({ referredBy: id }, { projection: { _id: 0, name: 1, photoUrl: 1, nenoMilli: 1 } })
+    .sort({ createdAt: 1, _id: 1 }).limit(REFERRAL_LIST_MAX).toArray();
   /** Pays a task reward unless this player already had it: the filter and the payment are one update. */
   const payOnce = async (id, key, inc) =>
     withFriends(must(await change({ _id: id, taskClaims: { $ne: key } }, { $addToSet: { taskClaims: key }, $inc: inc }), "already_claimed"));
 
   return {
     /** The inviter is recorded only when the record is created, so it can never be changed or added later. */
-    load: async (user) =>
-      withFriends(await players.findOneAndUpdate(
+    load: async (user) => {
+      const player = await withFriends(await players.findOneAndUpdate(
         { _id: user.id },
         {
           $set: { name: user.name, photoUrl: user.photoUrl, seenAt: new Date(now()) },
           $setOnInsert: { ...newPlayer(now()), referredBy: user.inviter && user.inviter !== user.id ? user.inviter : null },
         },
         { upsert: true, returnDocument: "after" },
-      )),
+      ));
+      return { ...player, referrals: await invited(user.id) };
+    },
 
     /** 200 coins for being in one of the owner's chats, once per chat for life. */
     async claimChat(id, index) {

@@ -13,6 +13,8 @@ export type SavedPlayer = {
   boost: { remainingMs: number; running: boolean } | null;
   /** Task rewards already paid, and (only when counted) the invited friends that count. */
   claimed?: string[]; friends?: number;
+  /** Everyone who joined through this player's link (only when the player is loaded). */
+  referrals?: { name: string; photoUrl: string | null; nenoMilli: number }[];
 };
 
 export class ApiError extends Error {
