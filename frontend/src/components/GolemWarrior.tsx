@@ -7,6 +7,11 @@ import { AdditiveBlending, Bone, CanvasTexture, Color, Group, InstancedMesh, Mat
 import { SkeletonUtils } from 'three-stdlib';
 import { hurtFilter, type Battle } from '@/game/sim/battle';
 import golemModel from '@/assets/models/stone-golem.glb.asset.json';
+import golemModelLight from '@/assets/models/stone-golem-low.glb.asset.json';
+import { modelUrl, shadowMap } from '@/game/quality';
+import { RenderGate, useModelDpr } from './render-gate';
+
+const MODEL_URL = modelUrl(golemModel.url, golemModelLight.url);
 import { createGolemPose, golemPose, GOLEM_BONES, type GolemBone } from '@/game/golem-pose';
 import { createGolem, golemSwing, stepGolem, stepGolemBattle, GOLEM_HEIGHT, GOLEM_HOME, GOLEM_STRIDE_UNITS, GOLEM_WALK, type GolemState } from '@/game/sim/golem';
 
@@ -52,7 +57,7 @@ function flameTexture(): CanvasTexture {
 function GolemModel({ wrapper, battle }: { wrapper: RefObject<HTMLDivElement | null>; battle: RefObject<Battle> }) {
   const root = useRef<Group>(null);
   const flames = useRef<InstancedMesh>(null);
-  const { scene } = useGLTF(golemModel.url);
+  const { scene } = useGLTF(MODEL_URL);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const state = useMemo(createGolem, []);
   const pose = useMemo(createGolemPose, []);
@@ -164,22 +169,24 @@ function GolemModel({ wrapper, battle }: { wrapper: RefObject<HTMLDivElement | n
   </>;
 }
 
-useGLTF.preload(golemModel.url);
+useGLTF.preload(MODEL_URL);
 
 /** The owner's stone golem: walks a beat on the left palace lawn and practises a cut with his burning sword at each stop. */
 export function GolemWarrior({ battle }: { battle: RefObject<Battle> }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
+  const dpr = useModelDpr();
   return (
     <div ref={wrapper} className="player-character" aria-label="Stone golem warrior with a burning sword" data-testid="golem-warrior"
       style={{ width: SIZE, height: SIZE, transform: `translate3d(${GOLEM_HOME.x - SIZE / 2}px, ${GOLEM_HOME.y - FEET}px, 0)` }}>
-      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={[1, import.meta.env.DEV ? 6 : 2]} shadows
+      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={dpr} shadows
         camera={{ position: [0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10], left: -half, right: half, top: FEET / PPU, bottom: (FEET - SIZE) / PPU, near: .1, far: 50 }}
         gl={{ alpha: true, antialias: true }} onCreated={s => { s.gl.setClearColor(0, 0); s.camera.lookAt(0, 0, 0); }}>
         <SceneryCut wrapper={wrapper} size={SIZE} />
+        <RenderGate wrapper={wrapper} />
         <ambientLight intensity={.6} />
         <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
-        <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[512, 512]}
+        <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={shadowMap(512)}
           shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={5} shadow-camera-bottom={-4} />
         <Environment resolution={64}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />

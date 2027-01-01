@@ -1,10 +1,10 @@
-import bg from "@/assets/task-border-restored.png.asset.json";
+import bg from "@/assets/task-border-restored.webp.asset.json";
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import channel from "@/assets/task-neno-official-channel.png.asset.json";
-import group from "@/assets/task-neno-official-group.png.asset.json";
-import payment from "@/assets/task-neno-payment-proof.png.asset.json";
+import channel from "@/assets/task-neno-official-channel.webp.asset.json";
+import group from "@/assets/task-neno-official-group.webp.asset.json";
+import payment from "@/assets/task-neno-payment-proof.webp.asset.json";
 import people from "@/assets/task-people.png.asset.json";
 import blue from "@/assets/task-button-blue.png.asset.json";
 import green from "@/assets/task-button-green.png.asset.json";

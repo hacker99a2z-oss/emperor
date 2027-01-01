@@ -1,8 +1,8 @@
-import bg from "@/assets/withdraw-bg.png.asset.json";
-import banner from "@/assets/withdrawal-history-ribbon.png.asset.json";
+import bg from "@/assets/withdraw-bg.webp.asset.json";
+import banner from "@/assets/withdrawal-history-ribbon.webp.asset.json";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import nenoLogo from "@/assets/neno-token-round.png.asset.json";
+import nenoLogo from "@/assets/neno-token-round.webp.asset.json";
 import arrow from "@/assets/exchange-arrow.png.asset.json";
 import usdtLogo from "@/assets/withdraw-usdt-logo.png.asset.json";
 import { useNenoBalance } from "@/game/neno-balance";

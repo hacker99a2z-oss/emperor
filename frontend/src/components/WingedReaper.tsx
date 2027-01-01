@@ -4,6 +4,11 @@ import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { AnimationMixer, Group, Mesh } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import reaperModel from '@/assets/models/winged-reaper.glb.asset.json';
+import reaperModelLight from '@/assets/models/winged-reaper-low.glb.asset.json';
+import { modelUrl, shadowMap } from '@/game/quality';
+import { RenderGate, useModelDpr } from './render-gate';
+
+const MODEL_URL = modelUrl(reaperModel.url, reaperModelLight.url);
 import { reaperPose } from '@/game/reaper-pose';
 import { hurtFilter, type Battle } from '@/game/sim/battle';
 import { createReaper, reaperLunge, stepReaper, stepReaperBattle, REAPER_HOME, REAPER_UNIT, REAPER_YAW, type ReaperState } from '@/game/sim/reaper';
@@ -23,7 +28,7 @@ export type ReaperDebug = {
 declare global { interface Window { __reaper?: ReaperDebug } }
 
 function ReaperModel({ wrapper, battle }: { wrapper: RefObject<HTMLDivElement | null>; battle: RefObject<Battle> }) {
-  const { scene, animations } = useGLTF(reaperModel.url);
+  const { scene, animations } = useGLTF(MODEL_URL);
   const state = useMemo(createReaper, []);
   // The rig measures the skeleton inside this holder, so it is built before React places it.
   const made = useMemo(() => {
@@ -80,21 +85,23 @@ function ReaperModel({ wrapper, battle }: { wrapper: RefObject<HTMLDivElement | 
   return <primitive object={made.holder} />;
 }
 
-useGLTF.preload(reaperModel.url);
+useGLTF.preload(MODEL_URL);
 
 /** The battleground's second enemy, supplied by the owner: a horned reaper with bone wings and a scythe. It walks on the spear-tipped rods at its waist and attacks with the scythe, the wing bones and a leap. */
 export function WingedReaper({ battle }: { battle: RefObject<Battle> }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
+  const dpr = useModelDpr();
   return (
     <div ref={wrapper} className="player-character" aria-label="Horned reaper with bone wings and a scythe" data-testid="winged-reaper"
       style={{ width: SIZE, height: SIZE, zIndex: REAPER_HOME.y, transform: `translate3d(${REAPER_HOME.x - SIZE / 2}px, ${REAPER_HOME.y - FEET}px, 0)` }}>
-      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={[1, import.meta.env.DEV ? 6 : 2]} shadows
+      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={dpr} shadows
         camera={{ position: [0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10], left: -half, right: half, top: FEET / PPU, bottom: (FEET - SIZE) / PPU, near: .1, far: 50 }}
         gl={{ alpha: true, antialias: true }} onCreated={s => { s.gl.setClearColor(0, 0); s.camera.lookAt(0, 0, 0); }}>
+        <RenderGate wrapper={wrapper} />
         <ambientLight intensity={.6} />
         <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
-        <directionalLight position={[-3, 9, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-.0005}
+        <directionalLight position={[-3, 9, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={shadowMap(1024)} shadow-bias={-.0005}
           shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={9} shadow-camera-bottom={-6} />
         <Environment resolution={64}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />

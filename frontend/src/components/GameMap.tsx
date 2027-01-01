@@ -17,6 +17,7 @@ import { loadAdsgram } from '@/game/adsgram';
 import { TransformWrapper, TransformComponent, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
 import { browseMapScale, centerMapOn, OVERVIEW_TILT } from '@/game/map-view';
 import { save } from '@/game/player-sync';
+import { setMapHidden, setMapScale, watchFrames } from '@/game/quality';
 const OrcWarrior = lazy(() => import('./OrcWarrior').then(m => ({ default: m.OrcWarrior })));
 const OrcBarbarian = lazy(() => import('./OrcBarbarian').then(m => ({ default: m.OrcBarbarian })));
 const GolemWarrior = lazy(() => import('./GolemWarrior').then(m => ({ default: m.GolemWarrior })));
@@ -82,6 +83,9 @@ export function GameMap() {
   const [tab, setTab] = useState<"refer" | "home" | "task" | "withdraw">("home");
   // Refer, Task and Withdraw are full-screen pages: the map and the profile plank step aside while one is open.
   const fullPage = tab !== "home";
+  // A full page covers the map, so its models are redrawn only now and then; their rules keep running.
+  useEffect(() => { setMapHidden(fullPage); }, [fullPage]);
+  useEffect(watchFrames, []);
 
   useEffect(() => {
     const view = viewRef.current;
@@ -90,6 +94,7 @@ export function GameMap() {
       const home = homeView();
       if (!home) return;
       setBrowse(home.scale);
+      setMapScale(home.scale);
       void zoomRef.current?.setTransform(home.x, home.y, home.scale, 0);
     };
     resize();

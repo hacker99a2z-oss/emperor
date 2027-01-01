@@ -18,5 +18,5 @@ it("shows each task chat's real Telegram picture, and the drawn one when it cann
   expect(screen.getByTestId("task-logo-emperors_payment")).toHaveAttribute("src", "https://backend.test/chat-photo/emperors_payment");
 
   fireEvent.error(channel);
-  expect(channel.getAttribute("src")).toContain("task-neno-official-channel.png");
+  expect(channel.getAttribute("src")).toContain("task-neno-official-channel.webp");
 });

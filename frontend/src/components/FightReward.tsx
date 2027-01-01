@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CirclePlay, LoaderCircle } from "lucide-react";
-import token from "@/assets/neno-token-round.png.asset.json";
+import token from "@/assets/neno-token-round.webp.asset.json";
 import { showRewardAd } from "@/game/adsgram";
 import { AD_MULTIPLIER, FIGHT_REWARD_TOKENS, fightRewardMilli } from "@/game/fight-reward";
 import { ApiError, callApi } from "@/game/player-api";

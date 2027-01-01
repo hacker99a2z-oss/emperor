@@ -7,6 +7,11 @@ import { hurtFilter, type Battle } from '@/game/sim/battle';
 import { useSceneryCover } from './scenery-cover';
 import { SceneryCut } from './SceneryCut';
 import solmaraModel from '@/assets/models/solmara-rigged.glb.asset.json';
+import solmaraModelLight from '@/assets/models/solmara-rigged-low.glb.asset.json';
+import { modelUrl, shadowMap } from '@/game/quality';
+import { RenderGate, useModelDpr } from './render-gate';
+
+const MODEL_URL = modelUrl(solmaraModel.url, solmaraModelLight.url);
 import { BOW, createSolmaraPose, solmaraPose, SOLMARA_BONES, type SolmaraBone } from '@/game/solmara-pose';
 import { createSolmara, solmaraShot, stepSolmara, stepSolmaraBattle, ARROW_LIFT, ARROW_STUCK, SOLMARA_HEIGHT, SOLMARA_HOME, SOLMARA_WALK, type Arrow, type SolmaraState } from '@/game/sim/solmara';
 
@@ -180,7 +185,7 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow, n: number) {
 
 function Model({ wrapper, layer, battle }: { wrapper: RefObject<HTMLDivElement | null>; layer: RefObject<HTMLDivElement | null>; battle: RefObject<Battle> }) {
   const root = useRef<Group>(null);
-  const { scene } = useGLTF(solmaraModel.url);
+  const { scene } = useGLTF(MODEL_URL);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const state = useMemo(createSolmara, []);
   const pose = useMemo(createSolmaraPose, []);
@@ -261,23 +266,25 @@ function Model({ wrapper, layer, battle }: { wrapper: RefObject<HTMLDivElement |
   );
 }
 
-useGLTF.preload(solmaraModel.url);
+useGLTF.preload(MODEL_URL);
 
 /** The owner's Solmara (The Crimson Radiance): she marches the lawn with her hair and cape following, and at each stop draws her war bow and looses a burning arrow that flies dead straight. */
 export function SolmaraFigure({ battle }: { battle: RefObject<Battle> }) {
   const wrapper = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
+  const dpr = useModelDpr();
   return (
     <>
       <div ref={wrapper} className="player-character" aria-label="Solmara, the Crimson Radiance" data-testid="solmara-figure"
         style={{ width: SIZE, height: SIZE, zIndex: SOLMARA_HOME.y, transform: `translate3d(${SOLMARA_HOME.x - SIZE / 2}px, ${SOLMARA_HOME.y - FEET}px, 0)` }}>
-        <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={[1, import.meta.env.DEV ? 6 : 2]} shadows
+        <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={dpr} shadows
           camera={{ position: [0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10], left: -half, right: half, top: FEET / PPU, bottom: (FEET - SIZE) / PPU, near: .1, far: 50 }}
           gl={{ alpha: true, antialias: true }} onCreated={s => { s.gl.setClearColor(0, 0); s.camera.lookAt(0, 0, 0); }}>
           <SceneryCut wrapper={wrapper} size={SIZE} />
-          <ambientLight intensity={.6} />
+          <RenderGate wrapper={wrapper} />
+        <ambientLight intensity={.6} />
           <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
-          <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[512, 512]} shadow-bias={-.0005}
+          <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={shadowMap(512)} shadow-bias={-.0005}
             shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={6} shadow-camera-bottom={-5} />
           <Environment resolution={64}>
             <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />

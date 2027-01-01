@@ -6,6 +6,11 @@ import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { Bone, Group, Mesh, type Object3D } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import orcModel from '@/assets/models/orc-warlord.glb.asset.json';
+import orcModelLight from '@/assets/models/orc-warlord-low.glb.asset.json';
+import { modelUrl, shadowMap } from '@/game/quality';
+import { RenderGate, useModelDpr } from './render-gate';
+
+const MODEL_URL = modelUrl(orcModel.url, orcModelLight.url);
 import { createOrc, orcSwing, stepOrc, stepOrcBattle, ORC_HOME, type OrcState } from '@/game/sim/orc';
 import { hurtFilter, type Battle } from '@/game/sim/battle';
 
@@ -57,7 +62,7 @@ type ModelProps = Props & { wrapper: RefObject<HTMLDivElement | null> };
 
 function OrcModel({ wrapper, battle }: ModelProps) {
   const root = useRef<Group>(null);
-  const { scene } = useGLTF(orcModel.url);
+  const { scene } = useGLTF(MODEL_URL);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const state = useMemo(createOrc, []);
   const bones = useMemo(() => {
@@ -161,22 +166,24 @@ function OrcModel({ wrapper, battle }: ModelProps) {
   return <group ref={root} scale={ORC_SCALE}><primitive object={model} /></group>;
 }
 
-useGLTF.preload(orcModel.url);
+useGLTF.preload(MODEL_URL);
 
 /** The owner's orc: walks a small beat on the grass and chops down on an enemy who comes close. */
 export function OrcWarrior({ enemyPresent, battle }: Props) {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
+  const dpr = useModelDpr();
   return <>
     <div ref={wrapper} className="player-character" aria-label="Orc warrior with an axe" data-testid="orc-warrior"
       style={{ width: SIZE, height: SIZE, transform: `translate3d(${ORC_HOME.x - SIZE / 2}px, ${ORC_HOME.y - FEET}px, 0)` }}>
-      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={[1, import.meta.env.DEV ? 6 : 2]} shadows
+      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={dpr} shadows
         camera={{ position: [0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10], left: -half, right: half, top: FEET / PPU, bottom: (FEET - SIZE) / PPU, near: .1, far: 50 }}
         gl={{ alpha: true, antialias: true }} onCreated={s => { s.gl.setClearColor(0, 0); s.camera.lookAt(0, 0, 0); }}>
         <SceneryCut wrapper={wrapper} size={SIZE} />
+        <RenderGate wrapper={wrapper} />
         <ambientLight intensity={.6} />
         <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
-        <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[512, 512]}
+        <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={shadowMap(512)}
           shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={5} shadow-camera-bottom={-4} />
         <Environment resolution={64}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />

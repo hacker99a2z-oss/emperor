@@ -1,4 +1,4 @@
-import token from "@/assets/neno-token-round.png.asset.json";
+import token from "@/assets/neno-token-round.webp.asset.json";
 import { addNeno } from "./neno-balance";
 import { splitPayout } from "./fight-reward";
 

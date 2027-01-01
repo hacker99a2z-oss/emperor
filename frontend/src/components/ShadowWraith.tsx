@@ -4,6 +4,11 @@ import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { AdditiveBlending, Bone, CanvasTexture, Color, Group, InstancedMesh, Matrix4, Mesh, PointLight, Quaternion, Vector3 } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import wraithModel from '@/assets/models/shadow-wraith.glb.asset.json';
+import wraithModelLight from '@/assets/models/shadow-wraith-low.glb.asset.json';
+import { modelUrl, shadowMap } from '@/game/quality';
+import { RenderGate, useModelDpr } from './render-gate';
+
+const MODEL_URL = modelUrl(wraithModel.url, wraithModelLight.url);
 import { createWraithPose, wraithPose, WRAITH_BONES, WRAITH_SECOND_GRIP, type WraithBone, type WraithPoseInput } from '@/game/wraith-pose';
 import { createWraith, stepWraith, stepWraithBattle, wraithSwing, WRAITH_ALTITUDE, WRAITH_FLY, WRAITH_GLIDE, WRAITH_HOME, WRAITH_UNIT, type WraithState } from '@/game/sim/wraith';
 import { hurtFilter, type Battle } from '@/game/sim/battle';
@@ -48,7 +53,7 @@ function wispTexture(): CanvasTexture {
 function WraithModel({ wrapper, battle }: { wrapper: RefObject<HTMLDivElement | null>; battle: RefObject<Battle> }) {
   const root = useRef<Group>(null);
   const wisps = useRef<InstancedMesh>(null);
-  const { scene } = useGLTF(wraithModel.url);
+  const { scene } = useGLTF(MODEL_URL);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const state = useMemo(createWraith, []);
   const pose = useMemo(createWraithPose, []);
@@ -213,22 +218,24 @@ function WraithModel({ wrapper, battle }: { wrapper: RefObject<HTMLDivElement | 
   </>;
 }
 
-useGLTF.preload(wraithModel.url);
+useGLTF.preload(MODEL_URL);
 
 /** The battleground's enemy, the owner's pick: a green cloaked wraith with a scythe. It glides between spots on the dirt, reaps at each stop, and flies and strikes from the air. */
 export function ShadowWraith({ battle }: { battle: RefObject<Battle> }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
+  const dpr = useModelDpr();
   return (
     <div ref={wrapper} className="player-character" aria-label="Green cloaked wraith with a scythe" data-testid="shadow-wraith"
       style={{ width: SIZE, height: SIZE, transform: `translate3d(${WRAITH_HOME.x - SIZE / 2}px, ${WRAITH_HOME.y - FEET}px, 0)` }}>
-      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={[1, import.meta.env.DEV ? 6 : 2]} shadows
+      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={dpr} shadows
         camera={{ position: [0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10], left: -half, right: half, top: FEET / PPU, bottom: (FEET - SIZE) / PPU, near: .1, far: 50 }}
         gl={{ alpha: true, antialias: true }} onCreated={s => { s.gl.setClearColor(0, 0); s.camera.lookAt(0, 0, 0); }}>
         <SceneryCut wrapper={wrapper} size={SIZE} />
+        <RenderGate wrapper={wrapper} />
         <ambientLight intensity={.6} />
         <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
-        <directionalLight position={[-3, 9, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-.0005}
+        <directionalLight position={[-3, 9, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={shadowMap(1024)} shadow-bias={-.0005}
           shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={8} shadow-camera-bottom={-6} />
         <Environment resolution={64}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import heightMap from '@/assets/scenery-height.png.asset.json';
 import { GROUND_ORIGIN } from '@/game/sim/ground';
+import { isSeen } from './render-gate';
 
 // The map picture is flat, so trees, bushes and walls are given depth here: each scenery pixel knows how far
 // below it its base stands (scenery-height.png, traced by scripts/ground/build.py). A model whose feet are
@@ -58,7 +59,7 @@ export function useSceneryCover(wrapper: RefObject<HTMLDivElement | null>, size:
     const mask = coverMask(element, size);
     const ctx = mask.canvas.getContext('2d');
     const image = ctx?.createImageData(size, size);
-    let scenery: Scenery | null = null, alive = true, drawn = '', last: [number, number] | null = null;
+    let scenery: Scenery | null = null, alive = true, drawn = '', clear = false, last: [number, number] | null = null;
     const repainted = (covered: number) => {
       element.dataset['covered'] = String(covered);
       for (const listener of mask.listeners) listener();
@@ -67,7 +68,7 @@ export function useSceneryCover(wrapper: RefObject<HTMLDivElement | null>, size:
       last = [x, y];
       if (!scenery || !ctx || !image) return;
       // In the air a model is above the scenery, so nothing stands in front of it.
-      if (flying) { if (drawn !== 'air') { ctx.clearRect(0, 0, size, size); drawn = 'air'; repainted(0); } return; }
+      if (flying) { if (drawn !== 'air') { drawn = 'air'; if (!clear) { ctx.clearRect(0, 0, size, size); clear = true; repainted(0); } } return; }
       const left = Math.round(x - size / 2), top = Math.round(y - feet);
       const key = `${left},${top}`;
       if (key === drawn) return;
@@ -85,6 +86,9 @@ export function useSceneryCover(wrapper: RefObject<HTMLDivElement | null>, size:
           if (front) covered++;
         }
       }
+      // In the open, as it mostly is, the mask stays clear: nothing to paint or send to the model's canvas.
+      if (!covered && clear) return;
+      clear = !covered;
       ctx.putImageData(image, 0, 0);
       repainted(covered);
     };
@@ -92,5 +96,6 @@ export function useSceneryCover(wrapper: RefObject<HTMLDivElement | null>, size:
     void loadScenery().then(s => { if (!alive) return; scenery = s; if (last) paint(last[0], last[1]); });
     return () => { alive = false; draw.current = null; };
   }, [wrapper, size, feet]);
-  return useCallback((x: number, y: number, flying?: boolean) => draw.current?.(x, y, flying), []);
+  // Off the screen nothing is worked out; the first call back in view paints where the model then stands.
+  return useCallback((x: number, y: number, flying?: boolean) => { const element = wrapper.current; if (element && isSeen(element)) draw.current?.(x, y, flying); }, [wrapper]);
 }

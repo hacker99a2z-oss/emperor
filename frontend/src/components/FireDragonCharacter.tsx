@@ -6,6 +6,11 @@ import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { AddEquation, Bone, BufferAttribute, BufferGeometry, Group, CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, PointLight, ShaderMaterial, ShadowMaterial, Vector3 } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import fireDragonModel from '@/assets/models/fire-dragon.glb.asset.json';
+import fireDragonModelLight from '@/assets/models/fire-dragon-low.glb.asset.json';
+import { modelUrl, shadowMap } from '@/game/quality';
+import { RenderGate, useModelDpr } from './render-gate';
+
+const MODEL_URL = modelUrl(fireDragonModel.url, fireDragonModelLight.url);
 import rig from '@/game/fire-dragon-rig.json';
 import { createDragonKit, createDragonPose, DRAGON_BONES, type DragonBone } from '@/game/dragon-pose';
 import { createFireJet, stepFireJet, FIRE_PUFFS } from '@/game/fire-jet';
@@ -69,7 +74,7 @@ const FLAME_FRAGMENT = `
 
 function FireDragonModel({ wrapper, shadow, battle }: { wrapper: RefObject<HTMLDivElement | null>; shadow: RefObject<HTMLDivElement | null>; battle: RefObject<Battle> }) {
   const ground = useRef<ShadowMaterial>(null), root = useRef<Group>(null), glow = useRef<PointLight>(null);
-  const { scene } = useGLTF(fireDragonModel.url);
+  const { scene } = useGLTF(MODEL_URL);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const state = useMemo(createFireDragon, []);
   const pose = useMemo(createDragonPose, []);
@@ -172,25 +177,27 @@ function FireDragonModel({ wrapper, shadow, battle }: { wrapper: RefObject<HTMLD
   );
 }
 
-useGLTF.preload(fireDragonModel.url);
+useGLTF.preload(MODEL_URL);
 
 /** The fire dragon: it prowls the palace lawn, breathes fire at one stop and at the next takes off, flies a round of the palace breathing fire from the air, and lands. */
 export function FireDragonCharacter({ battle }: { battle: RefObject<Battle> }) {
   const wrapper = useRef<HTMLDivElement>(null), shadow = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
+  const dpr = useModelDpr();
   return (
     <>
     <div ref={shadow} aria-hidden data-testid="fire-dragon-shadow" className="pointer-events-none absolute left-0 top-0"
       style={{ width: 110, height: 48, opacity: 0, zIndex: 29, borderRadius: '50%', background: 'radial-gradient(closest-side, rgb(20 30 10 / .9), rgb(20 30 10 / 0))', willChange: 'transform, opacity' }} />
     <div ref={wrapper} className="player-character" aria-label="Fire dragon prowling, flying over the palace and breathing fire" data-testid="fire-dragon"
       style={{ width: SIZE, height: SIZE, transform: `translate3d(${FIRE_DRAGON_HOME.x - SIZE / 2}px, ${FIRE_DRAGON_HOME.y - FEET}px, 0)` }}>
-      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={[1, import.meta.env.DEV ? 6 : 2]} shadows
+      <Canvas style={{ pointerEvents: 'none' }} resize={{ offsetSize: true }} orthographic dpr={dpr} shadows
         camera={{ position: [0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10], left: -half, right: half, top: FEET / PPU, bottom: (FEET - SIZE) / PPU, near: .1, far: 50 }}
         gl={{ alpha: true, antialias: true }} onCreated={s => { s.gl.setClearColor(0, 0); s.camera.lookAt(0, 0, 0); }}>
         <SceneryCut wrapper={wrapper} size={SIZE} />
+        <RenderGate wrapper={wrapper} />
         <ambientLight intensity={.6} />
         <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
-        <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[512, 512]}
+        <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={shadowMap(512)}
           shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={9} shadow-camera-bottom={-6} shadow-normalBias={.03} />
         <Environment resolution={64}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />

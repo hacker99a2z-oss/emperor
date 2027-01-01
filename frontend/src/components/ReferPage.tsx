@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { openTelegramLink } from "@/lib/open-telegram-link";
-import board from "@/assets/refer-board-wide.png.asset.json";
+import board from "@/assets/refer-board-wide.webp.asset.json";
 import copyBtn from "@/assets/refer_copy_button.png.asset.json";
 import telegramBtn from "@/assets/refer_telegram_button.png.asset.json";
 import { PlayerPicture } from "./PlayerPicture";

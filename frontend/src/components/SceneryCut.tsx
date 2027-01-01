@@ -22,9 +22,9 @@ export function SceneryCut({ wrapper, size }: { wrapper: RefObject<HTMLDivElemen
     const texture = new CanvasTexture(mask.canvas);
     texture.generateMipmaps = false;
     texture.minFilter = LinearFilter;
-    const refresh = () => { texture.needsUpdate = true; invalidate(); };
+    // With nothing in front of the model the cut is not drawn at all.
+    const refresh = () => { texture.needsUpdate = true; material.visible = element.dataset['covered'] !== '0'; invalidate(); };
     material.uniforms['mask'] = { value: texture };
-    material.visible = true;
     mask.listeners.add(refresh);
     refresh();
     return () => { mask.listeners.delete(refresh); material.visible = false; texture.dispose(); };
