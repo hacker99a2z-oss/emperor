@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WORLD, WORLD_ORIGIN } from '../map-size';
 import { arrowStops } from './arrow-block';
 import { canStand } from './ground';
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 import { clearFlight, createSolmara, solmaraShot, stepArrow, stepSolmara, ARROW_LIFT, ARROW_STUCK, SHOT, SOLMARA_HEIGHT, SOLMARA_ROAM, SOLMARA_STRIDE_UNITS, type Arrow } from './solmara';
 
 const FLAT = Math.sin(VIEW_ELEVATION);

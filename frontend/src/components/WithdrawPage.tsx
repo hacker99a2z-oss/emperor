@@ -1,15 +1,14 @@
 import bg from "@/assets/withdraw-bg.png.asset.json";
 import banner from "@/assets/withdrawal-history-ribbon.png.asset.json";
-import calendar from "@/assets/history-calendar.png.asset.json";
 import { useState } from "react";
 import nenoLogo from "@/assets/neno-token-round.png.asset.json";
 import arrow from "@/assets/exchange-arrow.png.asset.json";
 import usdtLogo from "@/assets/withdraw-usdt-logo.png.asset.json";
 import { useNenoBalance } from "@/game/neno-balance";
 import { nenoToUsdt } from "@/game/exchange";
-import { ApiError, callApi, hasBackend } from "@/game/player-api";
+import { ApiError, callApi } from "@/game/player-api";
 import { loadPlayer } from "@/game/player-sync";
-import { addUsdt, canWithdraw, useUsdtBalance } from "@/game/usdt-balance";
+import { canWithdraw, useUsdtBalance } from "@/game/usdt-balance";
 
 const greenBtn = "w-full rounded-full border-2 border-[#1f7a12] bg-linear-to-b from-[#7ee04a] via-[#3fb51f] to-[#24901a] py-1.5 text-[clamp(14px,4.6vw,22px)] font-extrabold text-white shadow-[inset_0_2px_0_rgba(255,255,255,.5),0_3px_0_#1a6a10] [text-shadow:0_2px_0_#1a6a10] transition-transform duration-75 active:translate-y-[3px] active:scale-95 active:shadow-[inset_0_2px_4px_rgba(0,0,0,.3)]";
 const blueBtn = "shrink-0 rounded-full border-2 border-[#0b4fb3] bg-linear-to-b from-[#6cc2ff] via-[#2a8cf5] to-[#1565d8] px-2 py-1 text-[clamp(10px,3vw,15px)] font-extrabold text-white shadow-[inset_0_2px_0_rgba(255,255,255,.5),0_3px_0_#0b4fb3] [text-shadow:0_1px_0_#0b4fb3] transition-transform duration-75 active:translate-y-[3px] active:scale-95 active:shadow-[inset_0_2px_4px_rgba(0,0,0,.3)]";
@@ -40,7 +39,6 @@ function ExchangeCard() {
   const usdt = nenoToUsdt(neno);
   const exchange = async () => {
     if (!Number(usdt) || busy) return;
-    if (!hasBackend) { addUsdt(Number(usdt)); setNeno(""); return; }
     setBusy(true);
     setProblem("");
     try {
@@ -97,16 +95,6 @@ function UsdtWithdrawCard() {
   );
 }
 
-// Demo rows until real withdrawals are stored.
-const HISTORY = [
-  { date: "Nov 26, 2026", time: "11:20 AM", amount: 50 },
-  { date: "Nov 25, 2026", time: "08:45 PM", amount: 25 },
-  { date: "Nov 24, 2026", time: "06:10 PM", amount: 10 },
-  { date: "Nov 23, 2026", time: "09:33 AM", amount: 100 },
-  { date: "Nov 22, 2026", time: "07:15 PM", amount: 30 },
-  { date: "Nov 21, 2026", time: "03:05 PM", amount: 15 },
-];
-
 // Withdraw page layout: two side-by-side cards at the top, a full-width box the same
 // height under them, and a history card filling the rest above the tab row.
 // Cards are empty for now; their contents come later.
@@ -133,24 +121,8 @@ export function WithdrawPage() {
           <img src={banner.url} alt="Withdrawal History" draggable={false} className="relative z-10 mx-auto block w-[96%] shrink-0" />
           {/* The ribbon overlaps the card's top edge, as in the design. */}
           <div data-testid="withdraw-history" className={`-mt-[7%] flex min-h-0 flex-1 flex-col overflow-hidden pt-[7%] ${card}`}>
-            {/* Four rows fit at once; the rest scroll. */}
-            <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
-              {HISTORY.map((h) => (
-                <li key={h.date} className="mt-1.5 grid h-[calc((100%-0.375rem*4)/4)] min-h-11 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-1.5 rounded-xl border border-[#e3c77a] bg-linear-to-b from-[#fffbe9] to-[#f5e4ae] px-2 shadow-[inset_0_-2px_0_rgba(168,116,15,.35)]">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <img src={calendar.url} alt="" draggable={false} className="size-5 shrink-0 object-contain" />
-                    <span className="shrink-0 text-[clamp(8px,2.4vw,11px)] leading-none font-bold tracking-tight whitespace-nowrap text-[#5a2a0a]">{h.date}<span className="mx-[2px]">•</span>{h.time} UTC</span>
-                    {/* The date ends and an upright line stands right after it. */}
-                    <span className="h-6 w-0.5 shrink-0 rounded-full bg-[#e0a92a]" />
-                  </span>
-                  <span className="flex shrink-0 items-baseline gap-0.5 text-[clamp(10px,2.8vw,13px)] leading-none font-extrabold whitespace-nowrap text-[#1565d8]"><span>{h.amount}</span><span className="text-[0.85em] font-bold">USDT</span></span>
-                  {/* The rest of the row stays empty up to the status slot. */}
-                  <span aria-hidden />
-                  {/* Status slot (Paid / Pending / Processing) left empty for now. */}
-                  <span data-testid="history-status" className="w-[clamp(64px,20vw,96px)]" />
-                </li>
-              ))}
-            </ul>
+            {/* No withdrawal is stored yet, so there is none to list. */}
+            <p data-testid="withdraw-history-empty" className="m-auto px-3 text-center text-sm font-extrabold text-[#5a2a0a]">No withdrawals yet</p>
           </div>
         </div>
       </div>

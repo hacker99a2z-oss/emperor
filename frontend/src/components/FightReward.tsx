@@ -3,7 +3,7 @@ import { CirclePlay, LoaderCircle } from "lucide-react";
 import token from "@/assets/neno-token-round.png.asset.json";
 import { showRewardAd } from "@/game/adsgram";
 import { AD_MULTIPLIER, FIGHT_REWARD_TOKENS, fightRewardMilli } from "@/game/fight-reward";
-import { ApiError, callApi, hasBackend } from "@/game/player-api";
+import { ApiError, callApi } from "@/game/player-api";
 import { loadPlayer } from "@/game/player-sync";
 import { flyTokensToBalance } from "@/game/token-flight";
 
@@ -23,23 +23,21 @@ export function FightReward({ won, onClose }: { /** The five palace models won. 
   const pay = async (adWatched: boolean) => {
     if (paid.current) return;
     paid.current = true;
-    if (hasBackend) {
-      setLoading(true);
-      setNote("");
-      try {
-        await callApi("/fight/claim", { double: adWatched });
-      } catch (reason) {
-        if (reason instanceof ApiError && reason.code === "no_fight") {
-          // Already paid (an earlier answer got lost) or never started: show what is really saved.
-          void loadPlayer().catch(() => {});
-          onClose();
-          return;
-        }
-        paid.current = false;
-        setLoading(false);
-        setNote(reason instanceof ApiError && reason.code === "ad_not_confirmed" ? "The ad is not confirmed yet. Tap Double again." : "Could not save. Try again.");
+    setLoading(true);
+    setNote("");
+    try {
+      await callApi("/fight/claim", { double: adWatched });
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.code === "no_fight") {
+        // Already paid (an earlier answer got lost) or never started: show what is really saved.
+        void loadPlayer().catch(() => {});
+        onClose();
         return;
       }
+      paid.current = false;
+      setLoading(false);
+      setNote(reason instanceof ApiError && reason.code === "ad_not_confirmed" ? "The ad is not confirmed yet. Tap Double again." : "Could not save. Try again.");
+      return;
     }
     const box = coin.current?.getBoundingClientRect();
     flyTokensToBalance(

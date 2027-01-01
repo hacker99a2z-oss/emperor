@@ -1,4 +1,4 @@
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 import { EXIT_X, FOE_REACH, groundDistance, leftField, orderFor, report, strike, yawTo, type Battle, type Point } from './battle';
 
 // The horned reaper on the battleground's open dirt, in native map pixels. It stands on the four spear-tipped

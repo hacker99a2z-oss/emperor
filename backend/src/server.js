@@ -30,10 +30,6 @@ export function createApp({ collection, botToken, origins, adsgramSecret = "", n
   // Each needs a signed-in Telegram player and answers with that player's saved state.
   const routes = {
     "POST /me": (id, _body, user) => players.load(user),
-    "POST /mining/buy": (id, body) => players.buyMining(id, body.plan),
-    "POST /mining/progress": (id, body) => players.mine(id, body.popped),
-    "POST /boost/buy": (id) => players.buyBoost(id),
-    "POST /boost": (id, body) => players.setBoost(id, body.remainingMs, body.running),
     "POST /fight/start": (id) => players.startFight(id),
     "POST /fight/claim": (id, body) => players.claimFight(id, body.double === true),
     "POST /exchange": (id, body) => players.exchange(id, body.milli),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canStand } from './ground';
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 import { createGolem, golemSwing, stepGolem, GOLEM_HEIGHT, GOLEM_HIT, GOLEM_ROAM, GOLEM_RAISED, GOLEM_STRIDE_UNITS, GOLEM_WALK } from './golem';
 
 describe('stone golem', () => {

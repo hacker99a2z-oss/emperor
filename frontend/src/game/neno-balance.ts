@@ -1,19 +1,13 @@
 import { useSyncExternalStore } from "react";
-import { hasBackend } from "./player-api";
 
-// Demo Neno balance kept in thousandths so repeated +0.01 never drifts.
-// With a backend nothing is shown until the saved balance is in.
-let milli = hasBackend ? 0 : 345234;
-// Coins mined since the last write to the player's own record.
-let pending = 0;
+// The Neno balance in thousandths so repeated additions never drift; nothing until the saved balance is in.
+let milli = 0;
 const subs = new Set<() => void>();
-export const MINE_STEP_MILLI = 10;
 
 const emit = () => subs.forEach((f) => f());
 
 export function addNeno(m: number) {
   milli += m;
-  pending += m;
   emit();
 }
 
@@ -21,18 +15,6 @@ export function addNeno(m: number) {
 export function setNeno(m: number) {
   milli = m;
   emit();
-}
-
-/** Hands over everything mined since the last save so it can be written to the record. */
-export function takePendingNeno() {
-  const m = pending;
-  pending = 0;
-  return m;
-}
-
-/** Puts coins back when a save failed, so the next attempt still sends them. */
-export function returnPendingNeno(m: number) {
-  pending += m;
 }
 
 export function useNenoBalance() {

@@ -10,7 +10,7 @@ import blue from "@/assets/task-button-blue.png.asset.json";
 import green from "@/assets/task-button-green.png.asset.json";
 import token from "@/assets/task-token.png.asset.json";
 import { openTelegramLink } from "@/lib/open-telegram-link";
-import { ApiError, chatPhotoUrl, hasBackend } from "@/game/player-api";
+import { ApiError, chatPhotoUrl } from "@/game/player-api";
 import { request } from "@/game/player-sync";
 import { markClaimed, useTaskProgress } from "@/game/task-claims";
 import { CHANNEL_REWARD_COINS, REFERRAL_MILESTONES, TASK_CHATS, chatClaim, friendsClaim, milestoneState } from "@/game/task-rules";
@@ -48,7 +48,6 @@ export function TaskPage() {
   const claim = async (key: string, path: string, body: object, refused: Record<string, string>) => {
     if (busy || claimed.includes(key)) return false;
     setNotice("");
-    if (!hasBackend) { markClaimed(key); return true; }
     setBusy(key);
     try { await request(path, body); return true; }
     catch (reason) {

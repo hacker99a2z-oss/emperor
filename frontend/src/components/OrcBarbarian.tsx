@@ -8,10 +8,8 @@ import { SkeletonUtils } from 'three-stdlib';
 import barbarianModel from '@/assets/models/orc-barbarian.glb.asset.json';
 import { barbarianSwing, createBarbarian, stepBarbarian, stepBarbarianBattle, BARBARIAN_HOME, type BarbarianState, type BarbarianSwing } from '@/game/sim/barbarian';
 import { hurtFilter, type Battle } from '@/game/sim/battle';
-import type { MiningRuntime } from '@/game/sim/mining-runtime';
 
 type Props = {
-  runtime: RefObject<MiningRuntime>;
   /** False while there is nobody for him to fight: the barbarian only walks his beat. */
   enemyPresent: boolean;
   /** The Fight button's battle: it gives him his orders. */
@@ -70,7 +68,7 @@ declare global { interface Window { __barbarian?: BarbarianDebug } }
 
 type ModelProps = Props & { wrapper: RefObject<HTMLDivElement | null> };
 
-function BarbarianModel({ runtime, wrapper, battle }: ModelProps) {
+function BarbarianModel({ wrapper, battle }: ModelProps) {
   const root = useRef<Group>(null);
   const { scene } = useGLTF(barbarianModel.url);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
@@ -96,14 +94,14 @@ function BarbarianModel({ runtime, wrapper, battle }: ModelProps) {
       state,
       get paused() { return d.paused; }, set paused(v) { d.paused = v; },
       get blend() { return d.blend; }, set blend(v) { d.blend = v; },
-      sim: (seconds, enemy = runtime.current.player) => {
+      sim: (seconds, enemy = null) => {
         let hits = 0;
         for (let t = 0; t < Math.min(seconds, 120); t += 1 / 60) if (stepBarbarian(state, enemy, 1 / 60)) hits++;
         return hits;
       },
     };
     return () => { delete window.__barbarian; };
-  }, [state, runtime]);
+  }, [state]);
 
   const cover = useSceneryCover(wrapper, SIZE, FEET);
   useFrame((_, delta) => {
@@ -183,7 +181,7 @@ function BarbarianModel({ runtime, wrapper, battle }: ModelProps) {
 useGLTF.preload(barbarianModel.url);
 
 /** The owner's barbarian orc: walks a beat of his own beside the orc guard and cuts twice at an enemy who comes close. */
-export function OrcBarbarian({ runtime, enemyPresent, battle }: Props) {
+export function OrcBarbarian({ enemyPresent, battle }: Props) {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
   return <>
@@ -202,7 +200,7 @@ export function OrcBarbarian({ runtime, enemyPresent, battle }: Props) {
           <Lightformer intensity={.7} color="#a9d7ee" position={[-4, 2, 2]} rotation-y={Math.PI / 2} scale={[5, 3, 1]} />
         </Environment>
         <mesh rotation-x={-Math.PI / 2} position={[0, -.01, 0]} receiveShadow><planeGeometry args={[7, 7]} /><shadowMaterial transparent opacity={.3} /></mesh>
-        <Suspense fallback={null}><BarbarianModel runtime={runtime} enemyPresent={enemyPresent} wrapper={wrapper} battle={battle} /></Suspense>
+        <Suspense fallback={null}><BarbarianModel enemyPresent={enemyPresent} wrapper={wrapper} battle={battle} /></Suspense>
       </Canvas>
     </div>
   </>;

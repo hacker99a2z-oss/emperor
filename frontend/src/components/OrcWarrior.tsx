@@ -8,10 +8,8 @@ import { SkeletonUtils } from 'three-stdlib';
 import orcModel from '@/assets/models/orc-warlord.glb.asset.json';
 import { createOrc, orcSwing, stepOrc, stepOrcBattle, ORC_HOME, type OrcState } from '@/game/sim/orc';
 import { hurtFilter, type Battle } from '@/game/sim/battle';
-import type { MiningRuntime } from '@/game/sim/mining-runtime';
 
 type Props = {
-  runtime: RefObject<MiningRuntime>;
   /** False while the player is away from the map (racing, another page): the orc only walks his beat. */
   enemyPresent: boolean;
   /** The Fight button's battle: it gives him his orders. */
@@ -57,7 +55,7 @@ declare global { interface Window { __orc?: OrcDebug } }
 
 type ModelProps = Props & { wrapper: RefObject<HTMLDivElement | null> };
 
-function OrcModel({ runtime, wrapper, battle }: ModelProps) {
+function OrcModel({ wrapper, battle }: ModelProps) {
   const root = useRef<Group>(null);
   const { scene } = useGLTF(orcModel.url);
   const model = useMemo(() => SkeletonUtils.clone(scene), [scene]);
@@ -83,14 +81,14 @@ function OrcModel({ runtime, wrapper, battle }: ModelProps) {
       state,
       get paused() { return d.paused; }, set paused(v) { d.paused = v; },
       get blend() { return d.blend; }, set blend(v) { d.blend = v; },
-      sim: (seconds, enemy = runtime.current.player) => {
+      sim: (seconds, enemy = null) => {
         let hits = 0;
         for (let t = 0; t < Math.min(seconds, 120); t += 1 / 60) if (stepOrc(state, enemy, 1 / 60)) hits++;
         return hits;
       },
     };
     return () => { delete window.__orc; };
-  }, [state, runtime]);
+  }, [state]);
 
   const cover = useSceneryCover(wrapper, SIZE, FEET);
   useFrame((_, delta) => {
@@ -166,7 +164,7 @@ function OrcModel({ runtime, wrapper, battle }: ModelProps) {
 useGLTF.preload(orcModel.url);
 
 /** The owner's orc: walks a small beat on the grass and chops down on an enemy who comes close. */
-export function OrcWarrior({ runtime, enemyPresent, battle }: Props) {
+export function OrcWarrior({ enemyPresent, battle }: Props) {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
   return <>
@@ -185,7 +183,7 @@ export function OrcWarrior({ runtime, enemyPresent, battle }: Props) {
           <Lightformer intensity={.7} color="#a9d7ee" position={[-4, 2, 2]} rotation-y={Math.PI / 2} scale={[5, 3, 1]} />
         </Environment>
         <mesh rotation-x={-Math.PI / 2} position={[0, -.01, 0]} receiveShadow><planeGeometry args={[7, 7]} /><shadowMaterial transparent opacity={.3} /></mesh>
-        <Suspense fallback={null}><OrcModel runtime={runtime} enemyPresent={enemyPresent} wrapper={wrapper} battle={battle} /></Suspense>
+        <Suspense fallback={null}><OrcModel enemyPresent={enemyPresent} wrapper={wrapper} battle={battle} /></Suspense>
       </Canvas>
     </div>
   </>;

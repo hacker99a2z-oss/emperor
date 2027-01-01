@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { openTelegramLink } from "@/lib/open-telegram-link";
 import board from "@/assets/refer-board-wide.png.asset.json";
 import copyBtn from "@/assets/refer_copy_button.png.asset.json";
 import telegramBtn from "@/assets/refer_telegram_button.png.asset.json";
-import avatar1 from "@/assets/avatar_1.png.asset.json";
+import { PlayerPicture } from "./PlayerPicture";
 import { useReferrals } from "@/game/referrals";
+import { useTelegramUser } from "@/game/telegram-user";
 import { REFERRAL_BALANCE_GOAL, referralRewardState } from "@/game/task-rules";
 
 // Refer page: the whole Refer & Earn picture (forest extended on both sides), unblurred.
@@ -22,20 +23,16 @@ const pct = (x: number, y: number, w: number, h: number) => ({
 // opens the game itself (not the bot chat) and reaches it as start_param, so the inviter is
 // known; outside Telegram the plain bot link is shown.
 const BOT_LINK = "https://t.me/empire_warbot";
-type TelegramWindow = Window & { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { id?: number } } } } };
 // Everyone who joined through the player's link is listed, oldest first, so the panel scrolls
-// down through the whole list. The preview, which has no backend, lists example friends.
+// down through the whole list.
 
 export function ReferPage() {
   const [copied, setCopied] = useState(false);
-  const [link, setLink] = useState(BOT_LINK);
+  const id = useTelegramUser()?.id;
+  const link = id ? `${BOT_LINK}?startapp=ref_${id}` : BOT_LINK;
   const referrals = useReferrals();
   // Display only: a claimed friend stays claimed for this visit.
   const [claimed, setClaimed] = useState<ReadonlySet<number>>(new Set());
-  useEffect(() => {
-    const id = (window as TelegramWindow).Telegram?.WebApp?.initDataUnsafe?.user?.id;
-    if (id) setLink(`${BOT_LINK}?startapp=ref_${id}`);
-  }, []);
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); } catch {
       const t = document.createElement("textarea"); t.value = link; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
@@ -110,9 +107,7 @@ export function ReferPage() {
             )}
             {referrals.map((r, i) => (
               <li key={i} data-testid="refer-friend" className="flex shrink-0 items-center gap-[2cqw]" style={{ height: "6.4cqw" }}>
-                <img src={r.avatar ?? avatar1.url} alt="" draggable={false} referrerPolicy="no-referrer"
-                  onError={(e) => { if (!e.currentTarget.src.endsWith(avatar1.url)) e.currentTarget.src = avatar1.url; }}
-                  className="aspect-square h-full w-auto shrink-0 rounded-full object-cover" />
+                <PlayerPicture url={r.avatar} name={r.name} className="aspect-square h-full w-auto shrink-0" style={{ fontSize: "3.4cqw" }} />
                 <span className="min-w-0 flex-1 truncate font-extrabold text-[var(--refer-ink)]" style={{ fontSize: "3.2cqw" }}>{r.name}</span>
                 <div className="flex shrink-0 items-center" style={{ width: "14.5cqw" }}>
                   <BalanceBar balance={r.balance} claimed={claimed.has(i)} onClaim={() => setClaimed((done) => new Set(done).add(i))} />

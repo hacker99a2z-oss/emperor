@@ -46,18 +46,6 @@ test("forged and day-old Telegram data is refused", async () => {
   assert.equal((await post("/me", {}, { auth: sign({ id: 7 }, now - 25 * 3600_000) })).status, 401);
   assert.equal((await post("/me", {}, { auth: "x" })).status, 401);
 });
-test("a mining plan costs its coins and pays only for the time passed", async () => {
-  assert.equal((await post("/mining/buy", { plan: 0 })).error, "cannot_buy");
-  await give({ coins: 1200 });
-  assert.equal((await post("/mining/buy", { plan: 0 })).coins, 700);
-  assert.equal((await post("/mining/buy", { plan: 0 })).error, "cannot_buy");
-  now += 15 * 60_000;
-  assert.equal((await post("/mining/progress", { popped: 500 })).nenoMilli, 2500);
-  assert.equal((await post("/mining/progress", { popped: 250 })).nenoMilli, 2500);
-  now += 20 * 60_000;
-  const done = await post("/mining/progress", { popped: 9999 });
-  assert.deepEqual([done.nenoMilli, done.mining], [5000, null]);
-});
 test("a won fight pays 2 tokens once, also when claimed twice at the same time", async () => {
   assert.equal((await post("/fight/claim")).error, "no_fight");
   await post("/fight/start");
@@ -82,13 +70,6 @@ test("exchange takes the Neno and gives 0.01 USDT for each", async () => {
   assert.deepEqual([r.nenoMilli, r.usdtMicro], [1000, 20_000]);
   assert.equal((await post("/exchange", { milli: 2000 })).error, "not_enough");
   assert.equal((await post("/exchange", { milli: -5 })).status, 400);
-});
-test("boost costs 500 coins and its time only goes down", async () => {
-  await give({ coins: 500 });
-  assert.equal((await post("/boost/buy")).coins, 0);
-  assert.equal((await post("/boost", { remainingMs: 1000, running: true })).boost.running, true);
-  assert.equal((await post("/boost", { remainingMs: 2000 })).error, "no_boost");
-  assert.equal((await post("/boost", { remainingMs: 0 })).boost, null);
 });
 test("the database itself refuses a balance below zero", async () => {
   await assert.rejects(give({ nenoMilli: -1 }), /failed validation/);
@@ -159,6 +140,5 @@ test("the Refer page gets the player's own invited friends, oldest first, and no
     { name: "Salma", photoUrl: null, nenoMilli: 12_500 },
   ]);
   // Only loading the player sends the list; other answers leave the page as it is.
-  await give({ coins: 500 });
-  assert.equal((await post("/boost/buy")).referrals, undefined);
+  assert.equal((await post("/fight/start")).referrals, undefined);
 });

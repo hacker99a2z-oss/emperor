@@ -1,5 +1,5 @@
 import { WORLD } from '../map-size';
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 
 // The Fight button's battle, in native map pixels and seconds: the five palace models come out to the battleground
 // and fight its two models. Everyone has health. A palace model whose health runs out goes home to the palace; a

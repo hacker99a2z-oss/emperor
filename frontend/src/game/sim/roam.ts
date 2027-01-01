@@ -1,5 +1,5 @@
 import { canStand, clearLine, findPath, nearestFree, GROUND_BOUNDS, type Point } from './ground';
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 
 // A model's wandering: it picks an open spot near its home, walks there round the scenery, stops, and picks another.
 export type Roam = {

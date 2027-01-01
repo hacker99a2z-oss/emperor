@@ -1,15 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// USDT balance in micro-units so repeated exchanges never drift.
+// USDT balance in micro-units, as the backend saves it.
 let micro = 0;
 const subs = new Set<() => void>();
 export const MIN_WITHDRAW_USDT = 0.02;
-
-export function addUsdt(amount: number) {
-  if (!Number.isFinite(amount) || amount <= 0) return;
-  micro += Math.round(amount * 1e6);
-  subs.forEach((f) => f());
-}
 
 /** Replaces the shown balance with the one saved for this player. */
 export function setUsdtMicro(next: number) {

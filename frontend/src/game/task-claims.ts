@@ -14,7 +14,7 @@ export function setTaskProgress(next: { claimed?: readonly string[] | undefined;
   progress = { claimed: next.claimed ?? progress.claimed, friends: next.friends ?? progress.friends };
   subs.forEach((f) => f());
 }
-/** Without a backend (the preview) a claim is only remembered for this visit and pays nothing. */
+/** The backend said this reward was paid before: its button reads Claimed. */
 export function markClaimed(key: string) {
   if (!progress.claimed.includes(key)) setTaskProgress({ claimed: [...progress.claimed, key] });
 }

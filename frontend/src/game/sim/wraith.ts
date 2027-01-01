@@ -1,4 +1,4 @@
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 import { createRoam, heldUp, mayStep, planLeg, roamTarget, type Roam } from './roam';
 import { EXIT_X, FOE_REACH, groundDistance, leftField, orderFor, report, strike, yawTo, type Battle, type Point } from './battle';
 

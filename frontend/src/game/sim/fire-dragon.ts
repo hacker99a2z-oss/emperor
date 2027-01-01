@@ -1,4 +1,4 @@
-import { VIEW_ELEVATION } from './player';
+import { VIEW_ELEVATION } from './view';
 import { DUEL_GAP, DUEL_HEIGHT, DUEL_ROUND, DUEL_TIME, duelBeat } from './dragon-duel';
 import type { Point } from './ground';
 import { dragonCalled, orderFor, report, strike, type Battle } from './battle';
