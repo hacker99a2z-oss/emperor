@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { createPlayers, Refused, view } from "./players.js";
 import { verifyInitData } from "./telegram.js";
+import { createChatPhotos } from "./chat-photo.js";
 
 const MAX_BODY = 4096;
 const digest = (text) => createHash("sha256").update(text).digest();
@@ -20,7 +21,8 @@ async function readJson(req) {
   throw new Refused("bad_request", 400);
 }
 
-export function createApp({ collection, botToken, origins, adsgramSecret = "", now = Date.now }) {
+export function createApp({ collection, botToken, origins, adsgramSecret = "", now = Date.now, taskChats, telegramFetch }) {
+  const chatPhoto = createChatPhotos({ botToken, now, ...(taskChats && { chats: taskChats }), ...(telegramFetch && { fetch: telegramFetch }) });
   const players = createPlayers(collection, { adsConfirmed: !!adsgramSecret, now });
   // Each needs a signed-in Telegram player and answers with that player's saved state.
   const routes = {
@@ -54,6 +56,16 @@ export function createApp({ collection, botToken, origins, adsgramSecret = "", n
         return;
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) return reply(200, { ok: true });
+
+      // The Task page's pictures: public, because an <img> cannot sign in, and limited to our own chats.
+      const photoOf = /^\/chat-photo\/([A-Za-z0-9_]{5,32})$/.exec(url.pathname);
+      if (req.method === "GET" && photoOf) {
+        const photo = await chatPhoto(photoOf[1]);
+        if (!photo) return reply(404, { error: "not_found" });
+        res.writeHead(200, { "content-type": photo.type, "content-length": photo.bytes.length, "cache-control": "public, max-age=3600", "access-control-allow-origin": "*", "cross-origin-resource-policy": "cross-origin" });
+        res.end(photo.bytes);
+        return;
+      }
 
       // AdsGram's own call after an ad was watched to the end.
       const ad = /^\/adsgram\/reward\/([^/]+)$/.exec(url.pathname);

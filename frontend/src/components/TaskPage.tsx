@@ -11,6 +11,7 @@ import green from "@/assets/task-button-green.png.asset.json";
 import token from "@/assets/task-token.png.asset.json";
 import { DEMO_REFERRALS } from "@/game/demo-referrals";
 import { openTelegramLink } from "@/lib/open-telegram-link";
+import { chatPhotoUrl } from "@/game/player-api";
 import { CHANNEL_REWARD_COINS, qualifyingReferrals, REFERRAL_MILESTONES, canClaimMilestone } from "@/game/task-rules";
 
 // Task page: the "Perform Task and Earn" picture with the marked boxes emptied out,
@@ -22,10 +23,17 @@ const W = 941;
 const H = 1490;
 const BG_W = `max(100cqw, calc(100cqh * ${W} / ${H}))`;
 const tasks = [
-  { name: "Join Our Channel", message: "Get the latest updates", icon: channel.url, url: "https://t.me/empire_war_grp" },
-  { name: "Join Our Group", message: "Be part of our community", icon: group.url, url: "https://t.me/emperors_grp" },
-  { name: "Payment Proof", message: "See payment updates", icon: payment.url, url: "https://t.me/emperors_payment" },
+  { name: "Join Our Channel", message: "Get the latest updates", icon: channel.url, chat: "empire_war_grp" },
+  { name: "Join Our Group", message: "Be part of our community", icon: group.url, chat: "emperors_grp" },
+  { name: "Payment Proof", message: "See payment updates", icon: payment.url, chat: "emperors_payment" },
 ];
+/** The chat's real Telegram picture from the backend; the drawn one until it arrives, and whenever it cannot. */
+function ChatLogo({ chat, fallback }: { chat: string; fallback: string }) {
+  const live = chatPhotoUrl(chat);
+  const [failed, setFailed] = useState(false);
+  return <img src={live && !failed ? live : fallback} alt="" className="task-logo shrink-0 rounded-full" draggable={false}
+    data-testid={`task-logo-${chat}`} onError={() => setFailed(true)} />;
+}
 const position = (x: number, y: number, w: number, h: number) => ({ left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
 
 export function TaskPage() {
@@ -53,7 +61,7 @@ export function TaskPage() {
     const task = tasks[index];
     if (!task) return;
     setNotice(""); setPending(index);
-    openTelegramLink(task.url);
+    openTelegramLink(`https://t.me/${task.chat}`);
   };
   return (
     <div data-map-control data-testid="task-page" className="task-page absolute inset-0 z-40 overflow-hidden">
@@ -64,7 +72,7 @@ export function TaskPage() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 [container-type:inline-size]" style={{ width: BG_W }}>
           <img src={bg.url} alt="Perform Task and Earn" draggable={false} className="block w-full max-w-none" />
           {tasks.map((task, index) => <div key={index} className="task-row absolute flex items-center" style={position(115, 309 + index * 130, 715, 111)}>
-            <img src={task.icon} alt="" className="task-logo shrink-0 rounded-full" draggable={false} />
+            <ChatLogo chat={task.chat} fallback={task.icon} />
             <div className="min-w-0 flex-1">
               <p className="task-name truncate">{task.name}</p>
               <p className="task-message truncate">{task.message}</p>

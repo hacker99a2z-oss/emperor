@@ -3,6 +3,9 @@
 const API_URL = ((import.meta.env["VITE_API_URL"] as string | undefined) ?? "").replace(/\/+$/, "");
 export const hasBackend = API_URL !== "";
 
+/** Where the backend serves a Telegram channel's or group's current picture; null on demo values. */
+export const chatPhotoUrl = (chat: string): string | null => hasBackend ? `${API_URL}/chat-photo/${encodeURIComponent(chat)}` : null;
+
 export type SavedPlayer = {
   name: string; photoUrl: string | null;
   nenoMilli: number; usdtMicro: number; coins: number;
